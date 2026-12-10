@@ -56,7 +56,7 @@ function media(url,large=false){
   if(!url)return '<div class="preview"></div>';
   const safe=esc(url);
   // Animated GIF previews play in an image element; direct video previews use a video player.
-  if(/\\.(mp4|webm|ogg)(\\?|$)/i.test(url))return '<video class="'+(large?'':'preview')+'" src="'+safe+'" '+(large?'autoplay controls loop playsinline':'muted autoplay loop playsinline')+'></video>';
+  if(/\.(mp4|webm|ogg)(\?|$)/i.test(url))return '<video class="'+(large?'':'preview')+'" src="'+safe+'" '+(large?'autoplay controls loop playsinline':'muted autoplay loop playsinline')+'></video>';
   return '<img class="'+(large?'':'preview')+'" src="'+safe+'" loading="lazy" alt="Wallpaper preview" onerror="this.style.visibility=\'hidden\'">';
 }
 function card(w){
@@ -95,7 +95,7 @@ function openModal(w){
  // and other Workshop formats are not browser-playable video files.
  const original=w.file_url||'';
  const filename=w.filename||'';
- const playable=/\\.(mp4|webm|ogv|ogg)(?:[?#]|$)/i.test(original)||/\\.(mp4|webm|ogv|ogg)$/i.test(filename);
+ const playable=/\.(mp4|webm|ogv|ogg)(?:[?#]|$)/i.test(original)||/\.(mp4|webm|ogv|ogg)$/i.test(filename);
  host.innerHTML=playable
    ? '<div class="video-wrap"><video id="originalVideo" src="'+esc(original)+'" autoplay controls loop playsinline></video><div class="load-panel"><div id="videoState">Kobler til video…</div><div class="load-track"><div id="videoProgress"></div></div><small id="videoPercent">0 % lastet</small></div></div>'
    : media(w.preview,true);
