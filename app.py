@@ -46,6 +46,8 @@ def fetch_ids(page, search, sort):
     }
     response = SESSION.get(BASE, params=params, timeout=18)
     response.raise_for_status()
+    app.logger.info("Steam Workshop browse: status=%s url=%s bytes=%s content_type=%s", response.status_code, response.url, len(response.text), response.headers.get("content-type"))
+    app.logger.info("Steam Workshop HTML sample: %r", response.text[:1200])
     # Steam currently includes publishedfileid attributes in its Workshop HTML.
     ids = list(dict.fromkeys(re.findall(r'publishedfileid["\'\s:=]+(\d{5,})', response.text)))
     if not ids:
