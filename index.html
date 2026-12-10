@@ -118,7 +118,7 @@ function openModal(w){
  watchPreview(host);
  const toggle=document.querySelector("#viewToggle");
  toggle.addEventListener("click",()=>{const img=host.querySelector(".modal-preview");if(!img)return;const large=img.classList.toggle("large");toggle.textContent=large?"Vanlig størrelse":"Gjør forhåndsvisningen større ⛶";});
- document.querySelector('#modalDescription').textContent='Viser Steam sin originale forhåndsvisning i høyest tilgjengelige tilgjengelige kvalitet. Bruk knappen for større visning.';
+ document.querySelector('#modalDescription').textContent='Viser Steam sin originale forhåndsvisning i høyest tilgjengelige kvalitet. Bruk knappen for større visning.';
  document.querySelector('#modalTitle').textContent=w.title+' · Steam-forhåndsvisning';
  document.querySelector('#modalLink').href=w.url;
  document.querySelector('#modal').classList.add('open');
