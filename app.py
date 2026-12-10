@@ -131,7 +131,9 @@ def wallpapers():
     # The default age selection is G only. PG-13 and R content are excluded
     # unless explicitly enabled in the age filter.
     age_allowed = set(request.args.getlist("age"))
-    for rating in ("General", "Questionable", "Mature"):
+    # Mature content remains excluded.
+    excluded_tags.append("Mature")
+    for rating in ("General", "Questionable"):
         if rating not in age_allowed:
             excluded_tags.append(rating)
     # The Type section is an allow-list: unchecked types are excluded.
