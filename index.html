@@ -91,9 +91,16 @@ grid.addEventListener('click',async e=>{
 });
 function openModal(w){
  const host=document.querySelector('#modalMedia');
- host.innerHTML=media(w.preview,true);
- document.querySelector('#modalTitle').textContent=w.title;
- document.querySelector('#modalDescription').textContent=w.description||'Ingen beskrivelse.';
+ // Only play original files that are recognizable video formats. Scene packages
+ // and other Workshop formats are not browser-playable video files.
+ const original=w.file_url||'';
+ const filename=w.filename||'';
+ const playable=/\\.(mp4|webm|ogv|ogg)(?:[?#]|$)/i.test(original)||/\\.(mp4|webm|ogv|ogg)$/i.test(filename);
+ host.innerHTML=playable
+   ? '<video src="'+esc(original)+'" autoplay controls loop playsinline style="width:100%;max-height:70vh;object-fit:contain;background:#05060a" onerror="this.insertAdjacentHTML(\'afterend\',\'<p>Originalfilen kunne ikke spilles av i nettleseren. Bruk Steam-lenken.</p>\')"></video>'
+   : media(w.preview,true);
+ document.querySelector('#modalTitle').textContent=w.title+(playable?' · Original video':' · Steam-forhåndsvisning');
+ document.querySelector('#modalDescription').textContent=playable?'Spiller originalfilen fra Steam.':(w.file_url?'Steam-filen er ikke et vanlig videoformat som nettleseren kan spille av. Viser derfor Steams GIF-forhåndsvisning.':'Steam tilbyr ikke en direkte originalfil for dette elementet. Viser GIF-forhåndsvisningen.');
  document.querySelector('#modalLink').href=w.url;
  document.querySelector('#modal').classList.add('open');
 }
