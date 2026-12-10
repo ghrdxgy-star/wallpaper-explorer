@@ -83,6 +83,9 @@ def fetch_details(ids):
             "title": item.get("title") or "Untitled wallpaper",
             "description": item.get("description") or "",
             "preview": item.get("preview_url") or "",
+            # Steam's original Workshop file URL, when publicly available.
+            "file_url": item.get("file_url") or "",
+            "filename": item.get("filename") or "",
             "views": item.get("views", 0),
             "subscriptions": item.get("subscriptions", 0),
             "favorites": item.get(" favorited", item.get("favorited", 0)),
