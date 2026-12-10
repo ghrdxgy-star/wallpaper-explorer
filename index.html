@@ -14,7 +14,7 @@
     input{flex:1;min-width:210px}select{min-width:175px}button{cursor:pointer;background:#6f61e8;border-color:#6f61e8;font-weight:650}button:disabled{opacity:.5;cursor:wait}
     .status{color:var(--muted);min-height:25px;margin:10px 2px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:17px}
     .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;transition:transform .18s,border-color .18s}.card:hover{transform:translateY(-3px);border-color:#665bd0}
-    .preview{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#080a10}.meta{padding:13px 14px 15px}.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+    .preview{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#080a10}.preview-shell{position:relative;width:100%;aspect-ratio:16/9;background:#080a10;overflow:hidden}.preview-shell .preview{height:100%;aspect-ratio:auto}.preview-state{position:absolute;left:9px;bottom:9px;padding:5px 8px;border-radius:7px;background:#080a10dd;color:#fff;font-size:11px;z-index:1}.preview-shell.ready .preview-state{display:none}.preview-shell.failed .preview-state{background:#8b3030}.modal-preview{position:relative}.modal-preview img{width:100%;height:calc(100vh - 190px);object-fit:contain;background:#05060a}.modal-preview .preview-state{bottom:14px;left:14px;font-size:13px}.meta{padding:13px 14px 15px}.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
     .stats{display:flex;gap:12px;color:var(--muted);font-size:12px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tag{font-size:11px;padding:3px 8px;border-radius:20px;background:#24283a;color:#c4c8dc}
     .actions{display:flex;gap:8px;margin-top:13px}.actions a,.actions button{font-size:12px;padding:8px 10px;border-radius:9px;text-decoration:none}.actions a{color:#ddd;background:#252a3b}.actions button{padding:8px 10px}
     .empty{padding:45px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px;grid-column:1/-1}
@@ -53,11 +53,13 @@ const grid=document.querySelector('#grid'),statusEl=document.querySelector('#sta
 let page=1,loading=false,searchTimer;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function media(url,large=false){
-  if(!url)return '<div class="preview"></div>';
+  if(!url)return large?'<div class="empty">Ingen forhåndsvisning tilgjengelig.</div>':'<div class="preview"></div>';
   const safe=esc(url);
-  // Animated GIF previews play in an image element; direct video previews use a video player.
-  if(/\.(mp4|webm|ogg)(\?|$)/i.test(url))return '<video class="'+(large?'':'preview')+'" src="'+safe+'" '+(large?'autoplay controls loop playsinline':'muted autoplay loop playsinline')+'></video>';
-  return '<img class="'+(large?'':'preview')+'" src="'+safe+'" loading="lazy" alt="Wallpaper preview" onerror="this.style.visibility=\'hidden\'">';
+  if(/\.(mp4|webm|ogg)(\?|$)/i.test(url)){
+    return large?'<div class="video-wrap"><video class="preview" src="'+safe+'" autoplay controls loop playsinline></video></div>':'<video class="preview" src="'+safe+'" muted autoplay loop playsinline></video>';
+  }
+  const cls=large?'modal-preview':'preview-shell';
+  return '<div class="'+cls+'"><div class="preview-state">Forbereder forhåndsvisning…</div><img class="preview" src="'+safe+'" loading="lazy" alt="Wallpaper preview" onload="this.parentElement.classList.add(\'ready\')" onerror="this.parentElement.classList.add(\'failed\');this.previousElementSibling.textContent=\'Kunne ikke laste forhåndsvisningen\'"></div>';
 }
 function card(w){
   const tags=(w.tags||[]).slice(0,3).map(t=>'<span class="tag">'+esc(t)+'</span>').join('');
@@ -91,35 +93,25 @@ grid.addEventListener('click',async e=>{
 });
 function openModal(w){
  const host=document.querySelector('#modalMedia');
- // Only play original files that are recognizable video formats. Scene packages
- // and other Workshop formats are not browser-playable video files.
- const original=w.file_url||'';
- const filename=w.filename||'';
+ const original=w.file_url||'',filename=w.filename||'';
  const playable=/\.(mp4|webm|ogv|ogg)(?:[?#]|$)/i.test(original)||/\.(mp4|webm|ogv|ogg)$/i.test(filename);
- host.innerHTML=playable
-   ? '<div class="video-wrap"><video id="originalVideo" src="'+esc(original)+'" autoplay controls loop playsinline></video><div class="load-panel"><div id="videoState">Kobler til video…</div><div class="load-track"><div id="videoProgress"></div></div><small id="videoPercent">0 % lastet</small></div></div>'
-   : media(w.preview,true);
- document.querySelector('#modalTitle').textContent=w.title+(playable?' · Original video':' · Steam-forhåndsvisning');
- document.querySelector('#modalDescription').textContent=playable?'Originalfil funnet. Laste- og avspillingsstatus vises under videoen.':(w.file_url?'Steam-filen er ikke et vanlig videoformat som nettleseren kan spille av. Viser GIF-forhåndsvisningen.':'Steam tilbyr ikke en direkte original videofil for dette elementet. Viser GIF-forhåndsvisningen.');
  if(playable){
+   host.innerHTML='<div class="video-wrap"><video id="originalVideo" src="'+esc(original)+'" autoplay controls loop playsinline></video><div class="load-panel"><div id="videoState">Kobler til originalvideo…</div><div class="load-track"><div id="videoProgress"></div></div><small id="videoPercent">0 % lastet</small></div></div>';
    const v=document.querySelector('#originalVideo'),state=document.querySelector('#videoState'),bar=document.querySelector('#videoProgress'),pct=document.querySelector('#videoPercent');
-   const update=()=>{
-     let loaded=0;
-     if(v.duration&&v.buffered.length)loaded=Math.min(100,Math.round(v.buffered.end(v.buffered.length-1)/v.duration*100));
-     bar.style.width=loaded+'%';pct.textContent=loaded+' % lastet';
-   };
-   v.addEventListener('loadstart',()=>state.textContent='Starter nedlasting…');
-   v.addEventListener('progress',update);
-   v.addEventListener('loadedmetadata',()=>state.textContent='Video funnet · klargjør avspilling');
-   v.addEventListener('canplay',()=>state.textContent='Video klar · kan spilles av');
-   v.addEventListener('playing',()=>state.textContent='Video spilles av nå');
+   const update=()=>{let loaded=0;if(v.duration&&v.buffered.length)loaded=Math.min(100,Math.round(v.buffered.end(v.buffered.length-1)/v.duration*100));bar.style.width=loaded+'%';pct.textContent=loaded+' % lastet';};
+   v.addEventListener('loadstart',()=>state.textContent='Laster ned video…');v.addEventListener('progress',update);
+   v.addEventListener('loadedmetadata',()=>state.textContent='Video mottatt · gjør klar forhåndsvisning…');
+   v.addEventListener('canplay',()=>state.textContent='Forhåndsvisning klar');
+   v.addEventListener('playing',()=>state.textContent='Video spilles av');
    v.addEventListener('waiting',()=>state.textContent='Bufferer video…');
-   v.addEventListener('error',()=>{state.textContent='Kunne ikke laste/spille videoen. Prøv Steam-lenken.';});
-   v.addEventListener('timeupdate',update);
-   update();
+   v.addEventListener('error',()=>state.textContent='Videoen kunne ikke lastes eller spilles av');update();
+   document.querySelector('#modalDescription').textContent='Originalvideo funnet. Status og buffer vises under videoen.';
+ }else{
+   host.innerHTML=media(w.preview,true);
+   document.querySelector('#modalDescription').textContent=w.file_url?'Originalfilen er ikke et vanlig nettleser-videoformat. Laster Steam-forhåndsvisningen.':'Steam har ikke gitt oss en original videofil. Laster GIF-/bilde-forhåndsvisningen fra Steam.';
  }
- document.querySelector('#modalLink').href=w.url;
- document.querySelector('#modal').classList.add('open');
+ document.querySelector('#modalTitle').textContent=w.title+(playable?' · Original video':' · Forhåndsvisning');
+ document.querySelector('#modalLink').href=w.url;document.querySelector('#modal').classList.add('open');
 }
 function closeModal(){document.querySelector('#modal').classList.remove('open');document.querySelector('#modalMedia').innerHTML=''}
 document.querySelector('#close').addEventListener('click',closeModal);
