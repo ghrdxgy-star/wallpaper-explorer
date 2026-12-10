@@ -119,7 +119,7 @@
 </div>
 <script> 
 const grid=document.querySelector('#grid'),more=document.querySelector('#more');
-let page=1,loading=false,tagMode='all';
+let page=1,loading=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function previewSrc(url){return 'https://wallpaper-explorer.onrender.com/api/preview?url='+encodeURIComponent(url);}
 function media(url,large=false){
@@ -137,11 +137,8 @@ function filterParams(pageNo){
  const p=new URLSearchParams({page:pageNo,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value});
  selected('ageOptions').forEach(v=>p.append('age',v));
  selected('typeOptions').forEach(v=>p.append('type',v));
- const chosenTags=selected('tagOptions');
- p.set('tagmode',tagMode);
- const allTags=[...document.querySelectorAll('#tagOptions input')].map(x=>x.value);
- if(chosenTags.length&&chosenTags.length<allTags.length)chosenTags.forEach(v=>p.append('required',v));
- selected('resolutionOptions').forEach(v=>p.append('required',v));
+ selected('tagOptions').forEach(v=>p.append('genre',v));
+ selected('resolutionOptions').forEach(v=>p.append('resolution',v));
  return p;
 }
 async function load(reset=false){
@@ -164,12 +161,10 @@ document.querySelector('#resetFilters').addEventListener('click',()=>{
  document.querySelectorAll('#typeOptions input').forEach(x=>x.checked=x.value!=='Application');
  document.querySelectorAll('#ageOptions input').forEach(x=>x.checked=x.value==='General');
  document.querySelectorAll('#resolutionOptions input,#tagOptions input').forEach(x=>x.checked=false);
- tagMode='all';
  load(true);
 });
 document.querySelectorAll('[data-tag-action]').forEach(b=>b.addEventListener('click',()=>{
- document.querySelectorAll('#tagOptions input').forEach(x=>x.checked=false);
- tagMode=b.dataset.tagAction;
+ document.querySelectorAll('#tagOptions input').forEach(x=>x.checked=b.dataset.tagAction==='all');
  load(true);
 }));
 more.addEventListener('click',()=>load());
