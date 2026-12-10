@@ -36,7 +36,7 @@ def store(key, value):
     CACHE[key] = (time.time(), value)
 
 
-def fetch_ids(page, search, sort):
+def fetch_ids(page, search, sort, wallpaper_type=""):
     params = {
         "appid": APP_ID,
         "searchtext": search,
@@ -44,6 +44,8 @@ def fetch_ids(page, search, sort):
         "browsesort": sort,
         "section": "readytouseitems",
     }
+    if wallpaper_type:
+        params["requiredtags[]"] = wallpaper_type
     response = SESSION.get(BASE, params=params, timeout=18)
     response.raise_for_status()
     app.logger.info("Steam Workshop browse: status=%s url=%s bytes=%s content_type=%s", response.status_code, response.url, len(response.text), response.headers.get("content-type"))
@@ -108,15 +110,19 @@ def wallpapers():
     page = max(1, min(int(request.args.get("page", 1)), 100))
     search = request.args.get("search", "").strip()[:100]
     sort = request.args.get("sort", "trend")
+    wallpaper_type = request.args.get("type", "").strip()[:40]
+    allowed_types = {"Video", "Scene", "Web", "Application", "Audio responsive"}
+    if wallpaper_type not in allowed_types:
+        wallpaper_type = ""
     allowed = {"trend", "mostrecent", "lastupdated", "totaluniquesubscribers", "totalvotes"}
     if sort not in allowed:
         sort = "trend"
-    key = (page, search.lower(), sort)
+    key = (page, search.lower(), sort, wallpaper_type)
     result = cached(key)
     if result is not None:
         return jsonify(result)
     try:
-        ids = fetch_ids(page, search, sort)
+        ids = fetch_ids(page, search, sort, wallpaper_type)
         items = fetch_details(ids)
         if not ids:
             app.logger.warning("Steam returned no recognizable Workshop IDs for search=%r page=%s", search, page)
