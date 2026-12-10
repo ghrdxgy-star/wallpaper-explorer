@@ -20,8 +20,8 @@
     .empty{padding:45px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px;grid-column:1/-1}
     .bottom{display:flex;justify-content:center;margin:28px 0}.bottom button{min-width:170px}
     .notice{font-size:12px;color:var(--muted);margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
-    .modal{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:20px;z-index:5}.modal.open{display:grid}.dialog{width:min(900px,100%);max-height:90vh;overflow:auto;background:#141824;border:1px solid var(--line);border-radius:18px;padding:18px}
-    .dialog img,.dialog video{width:100%;max-height:65vh;object-fit:contain;background:#07080c;border-radius:10px}.dialog h2{margin:12px 0 5px}.dialog p{color:#c0c5d5;white-space:pre-wrap}.close{float:right;background:#292e40;border-color:#292e40}
+    .modal{position:fixed;inset:0;background:#05060a;display:none;place-items:center;padding:0;z-index:5}.modal.open{display:grid}.dialog{position:relative;width:100vw;height:100vh;max-height:100vh;overflow:auto;background:#05060a;border:0;border-radius:0;padding:16px;display:flex;flex-direction:column}
+    .dialog img,.dialog video{display:block;width:100%;height:calc(100vh - 150px);max-height:none;min-height:0;object-fit:contain;background:#05060a;border-radius:8px}.dialog h2{margin:12px 0 5px}.dialog p{color:#c0c5d5;white-space:pre-wrap;max-height:70px;overflow:auto}.close{align-self:flex-end;background:#292e40;border-color:#292e40}
     @media(max-width:600px){header{padding:28px 17px 18px}main{padding:0 17px 35px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.meta{padding:10px}.stats{gap:7px;font-size:10px}.name{font-size:13px}.actions{flex-wrap:wrap}.actions a,.actions button{font-size:11px}.toolbar>*{width:100%}}
   </style>
 </head>
@@ -55,7 +55,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function media(url,large=false){
   if(!url)return '<div class="preview"></div>';
   const safe=esc(url);
-  // Steam may provide animated GIF previews; keep the original format so animation works.
+  // Animated GIF previews play in an image element; direct video previews use a video player.
+  if(/\\.(mp4|webm|ogg)(\\?|$)/i.test(url))return '<video class="'+(large?'':'preview')+'" src="'+safe+'" '+(large?'autoplay controls loop playsinline':'muted autoplay loop playsinline')+'></video>';
   return '<img class="'+(large?'':'preview')+'" src="'+safe+'" loading="lazy" alt="Wallpaper preview" onerror="this.style.visibility=\'hidden\'">';
 }
 function card(w){
