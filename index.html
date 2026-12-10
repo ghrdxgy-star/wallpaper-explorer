@@ -114,16 +114,17 @@ grid.addEventListener('click',async e=>{
 });
 function openModal(w){
  const host=document.querySelector('#modalMedia');
- host.innerHTML=media(w.preview,true)+'<button class="view-toggle" id="viewToggle" type="button">Gjør forhåndsvisningen større ⛶</button>';
+ host.innerHTML=media(w.preview,true)+'<button class="view-toggle" id="viewToggle" type="button">Fullskjerm ⛶</button>';
  watchPreview(host);
  const toggle=document.querySelector("#viewToggle");
- toggle.addEventListener("click",()=>{const img=host.querySelector(".modal-preview");if(!img)return;const large=img.classList.toggle("large");toggle.textContent=large?"Vanlig størrelse":"Gjør forhåndsvisningen større ⛶";});
+ toggle.addEventListener("click",()=>{const img=host.querySelector(".modal-preview");if(!img)return;if(document.fullscreenElement===host){document.exitFullscreen();return;}if(host.requestFullscreen){host.requestFullscreen().catch(()=>{const large=img.classList.toggle("large");toggle.textContent=large?"Vanlig størrelse":"Fullskjerm ⛶";});}else{const large=img.classList.toggle("large");toggle.textContent=large?"Vanlig størrelse":"Fullskjerm ⛶";}});
  document.querySelector('#modalDescription').textContent='Viser Steam sin originale forhåndsvisning i høyest tilgjengelige kvalitet. Bruk knappen for større visning.';
  document.querySelector('#modalTitle').textContent=w.title+' · Steam-forhåndsvisning';
  document.querySelector('#modalLink').href=w.url;
  document.querySelector('#modal').classList.add('open');
 }
 function closeModal(){document.querySelector('#modal').classList.remove('open');document.querySelector('#modalMedia').innerHTML=''}
+document.addEventListener("fullscreenchange",()=>{const b=document.querySelector("#viewToggle");if(b)b.textContent=document.fullscreenElement===document.querySelector("#modalMedia")?"Avslutt fullskjerm":"Fullskjerm ⛶";});
 document.querySelector('#close').addEventListener('click',closeModal);
 document.querySelector('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
