@@ -123,6 +123,8 @@ def wallpapers():
         "Retro", "Sci-Fi", "Sports", "Technology", "Television",
         "Vehicle", "Unspecified",
         "Approved", "Audio responsive", "Customizable",
+        "Widescreen", "Ultrawide", "Dual monitor", "Triple monitor",
+        "Portrait", "Other resolution", "Dynamic resolution",
     }
     required_tags = [t for t in request.args.getlist("required") if t in allowed_tags]
     excluded_tags = [t for t in request.args.getlist("excluded") if t in allowed_tags or t in {"General", "Questionable", "Mature", "Unspecified"}]
@@ -132,14 +134,11 @@ def wallpapers():
     for rating in ("General", "Questionable", "Mature"):
         if rating not in age_allowed:
             excluded_tags.append(rating)
-    # Application is hidden by default, matching Wallpaper Engine's defaults.
-    if "Application" not in request.args.getlist("type"):
-        excluded_tags.append("Application")
-    else:
-        required_tags.append("Application")
-    for item_type in ("Scene", "Video", "Web"):
-        if item_type in request.args.getlist("type"):
-            required_tags.append(item_type)
+    # The Type section is an allow-list: unchecked types are excluded.
+    selected_types = set(request.args.getlist("type"))
+    for item_type in ("Scene", "Video", "Web", "Application"):
+        if item_type not in selected_types:
+            excluded_tags.append(item_type)
 
     required_tags = list(dict.fromkeys(required_tags))
     excluded_tags = [t for t in dict.fromkeys(excluded_tags) if t not in required_tags]
