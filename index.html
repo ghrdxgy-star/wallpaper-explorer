@@ -33,6 +33,7 @@
 <main>
   <div class="toolbar">
     <input id="search" type="search" placeholder="Søk etter bakgrunnsbilder…" autocomplete="off">
+    <select id="typeFilter" aria-label="Filtrer etter type"><option value="">Alle typer</option><option value="Video">Video</option><option value="Scene">Scene</option><option value="Web">Web</option><option value="Application">Application</option><option value="Audio responsive">Audio responsive</option></select>
     <select id="sort" aria-label="Sorter">
       <option value="trend">Populære / trend</option><option value="mostrecent">Nyeste</option>
       <option value="lastupdated">Sist oppdatert</option><option value="totaluniquesubscribers">Flest abonnenter</option>
@@ -85,7 +86,7 @@ async function load(reset=false){
  if(reset){page=1;grid.innerHTML='';}
  statusEl.textContent='Henter fra Steam Workshop…';
  try{
-  const params=new URLSearchParams({page,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value});
+  const params=new URLSearchParams({page,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value,type:document.querySelector('#typeFilter').value});
   const res=await fetch('https://wallpaper-explorer.onrender.com/api/wallpapers?'+params);const data=await res.json();
   if(!res.ok)throw new Error(data.error||'Kunne ikke hente resultater.');
   if(reset&&data.items.length===0)grid.innerHTML='<div class="empty">Ingen treff. Prøv et annet søkeord.</div>';
@@ -98,53 +99,23 @@ async function load(reset=false){
 document.querySelector('#go').addEventListener('click',()=>load(true));
 document.querySelector('#search').addEventListener('keydown',e=>{if(e.key==='Enter')load(true)});
 document.querySelector('#sort').addEventListener('change',()=>load(true));
+document.querySelector('#typeFilter').addEventListener('change',()=>load(true));
 more.addEventListener('click',()=>load());
 grid.addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-id]');if(!btn)return;
  try{
-  const p=new URLSearchParams({page:1,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value});
+  const p=new URLSearchParams({page:1,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value,type:document.querySelector('#typeFilter').value});
   const data=await (await fetch('https://wallpaper-explorer.onrender.com/api/wallpapers?'+p)).json();const w=data.items.find(x=>x.id===btn.dataset.id);if(w)openModal(w);
  }catch{}
 });
 function openModal(w){
  const host=document.querySelector('#modalMedia');
- const original=w.file_url||'',filename=w.filename||'';
- const playable=/\.(mp4|webm|ogv|ogg)(?:[?#]|$)/i.test(original)||/\.(mp4|webm|ogv|ogg)$/i.test(filename);
- if(playable){
-   host.innerHTML='<div class="video-wrap"><video id="originalVideo" src="'+esc('https://wallpaper-explorer.onrender.com/api/video?url='+encodeURIComponent(original))+'" autoplay controls loop playsinline preload="auto"></video><div class="load-panel"><div id="videoState">Kobler til Steam-video…</div><div class="load-track"><div id="videoProgress"></div></div><small id="videoPercent">0 % bufret</small></div></div>';
-   const v=document.querySelector('#originalVideo'),state=document.querySelector('#videoState'),bar=document.querySelector('#videoProgress'),pct=document.querySelector('#videoPercent');
-   const update=()=>{
-     let loaded=0;
-     if(Number.isFinite(v.duration)&&v.duration>0&&v.buffered.length){
-       let end=0;
-       for(let i=0;i<v.buffered.length;i++)end=Math.max(end,v.buffered.end(i));
-       loaded=Math.min(100,Math.round(end/v.duration*100));
-     }
-     bar.style.width=loaded+'%';
-     pct.textContent=loaded+' % bufret';
-   };
-   v.addEventListener('loadstart',()=>state.textContent='Starter nedlasting fra Steam…');
-   v.addEventListener('progress',()=>{update();if(state.textContent.startsWith('Starter'))state.textContent='Laster ned video…';});
-   v.addEventListener('loadedmetadata',()=>{update();state.textContent='Videoinfo mottatt · laster videodata…';});
-   v.addEventListener('loadeddata',()=>{update();state.textContent='Videodata mottatt…';});
-   v.addEventListener('canplay',()=>{update();state.textContent='Video klar til avspilling';});
-   v.addEventListener('playing',()=>state.textContent='Video spilles av');
-   v.addEventListener('waiting',()=>state.textContent='Bufferer video – venter på mer data…');
-   v.addEventListener('stalled',()=>state.textContent='Nedlastingen står stille – venter på Steam…');
-   v.addEventListener('suspend',update);
-   v.addEventListener('error',()=>{
-     const errors={1:'Nedlastingen ble avbrutt.',2:'Nettverksfeil ved henting fra Steam.',3:'Videoformatet kan ikke spilles av i nettleseren.',4:'Videokilden eller formatet støttes ikke.'};
-     state.textContent=errors[v.error?.code]||'Videoen kunne ikke lastes eller spilles av.';
-   });
-   update();
-   document.querySelector('#modalDescription').textContent='Originalvideo funnet. Status og buffer vises under videoen.';
- }else{
-   host.innerHTML=media(w.preview,true);
-   watchPreview(host);
-   document.querySelector('#modalDescription').textContent=w.file_url?'Originalfilen er ikke et vanlig nettleser-videoformat. Laster Steam-forhåndsvisningen.':'Steam har ikke gitt oss en original videofil. Laster GIF-/bilde-forhåndsvisningen fra Steam.';
- }
- document.querySelector('#modalTitle').textContent=w.title+(playable?' · Original video':' · Forhåndsvisning');
- document.querySelector('#modalLink').href=w.url;document.querySelector('#modal').classList.add('open');
+ host.innerHTML=media(w.preview,true);
+ watchPreview(host);
+ document.querySelector('#modalDescription').textContent='Viser Steam sin originale forhåndsvisning i høyest tilgjengelige kvalitet. Animerte GIF-er spilles direkte i forhåndsvisningen.';
+ document.querySelector('#modalTitle').textContent=w.title+' · Steam-forhåndsvisning';
+ document.querySelector('#modalLink').href=w.url;
+ document.querySelector('#modal').classList.add('open');
 }
 function closeModal(){document.querySelector('#modal').classList.remove('open');document.querySelector('#modalMedia').innerHTML=''}
 document.querySelector('#close').addEventListener('click',closeModal);
