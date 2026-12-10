@@ -12,7 +12,7 @@
     main{max-width:1500px;margin:auto;padding:0 26px 50px}.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 22px}
     input,select,button{background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 15px;font:inherit}
     input{flex:1;min-width:210px}select{min-width:175px}button{cursor:pointer;background:#6f61e8;border-color:#6f61e8;font-weight:650}button:disabled{opacity:.5;cursor:wait}
-    .status{color:var(--muted);min-height:25px;margin:10px 2px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:17px}
+    .status{display:none}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:17px}
     .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;transition:transform .18s,border-color .18s}.card:hover{transform:translateY(-3px);border-color:#665bd0}
     .preview{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#080a10}.preview-shell{position:relative;width:100%;aspect-ratio:16/9;background:#080a10;overflow:hidden}.preview-shell .preview{height:100%;aspect-ratio:auto}.preview-state{position:absolute;left:9px;bottom:9px;padding:5px 8px;border-radius:7px;background:#080a10dd;color:#fff;font-size:11px;z-index:1}.preview-shell.ready .preview-state,.modal-preview.ready .preview-state{display:none}.preview-shell.failed .preview-state{background:#8b3030}.modal-preview{position:relative}.modal-preview img{width:100%;height:calc(100vh - 190px);object-fit:contain;background:#05060a}.modal-preview .preview-state{bottom:14px;left:14px;font-size:13px}.meta{padding:13px 14px 15px}.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
     .stats{display:flex;gap:12px;color:var(--muted);font-size:12px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tag{font-size:11px;padding:3px 8px;border-radius:20px;background:#24283a;color:#c4c8dc}
@@ -22,7 +22,7 @@
     .notice{font-size:12px;color:var(--muted);margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
     .modal{position:fixed;inset:0;background:#05060a;display:none;place-items:center;padding:0;z-index:5}.modal.open{display:grid}.dialog{position:relative;width:100vw;height:100vh;max-height:100vh;overflow:auto;background:#05060a;border:0;border-radius:0;padding:16px;display:flex;flex-direction:column}
     .dialog img,.dialog video{display:block;width:100%;height:calc(100vh - 190px);max-height:none;min-height:0;object-fit:contain;background:#05060a;border-radius:8px}.video-wrap{position:relative}.video-wrap video{width:100%;height:calc(100vh - 190px);object-fit:contain;background:#05060a}.load-panel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#c9cce0;font-size:12px;margin:8px 0 12px}.load-track{height:7px;flex:1;min-width:100px;background:#252a3b;border-radius:10px;overflow:hidden}.load-track div{height:100%;width:0;background:#8b7cff;transition:width .2s}.load-panel small{color:var(--muted)}.dialog h2{margin:12px 0 5px}.dialog p{color:#c0c5d5;white-space:pre-wrap;max-height:70px;overflow:auto}.close{align-self:flex-end;background:#292e40;border-color:#292e40}
-    @media(max-width:600px){header{padding:28px 17px 18px}main{padding:0 17px 35px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.meta{padding:10px}.stats{gap:7px;font-size:10px}.name{font-size:13px}.actions{flex-wrap:wrap}.actions a,.actions button{font-size:11px}.toolbar>*{width:100%}}
+    .searchbar{display:flex;gap:10px;margin:18px 0}.browse-layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:20px;align-items:start}.filters{background:#101b24;border:1px solid #263744;border-radius:8px;overflow:hidden;color:#dce7ed}.filters-heading{padding:12px 13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #263744}.reset-btn{font-size:11px;padding:5px 8px;background:#243746;border:0}.filter-group{border-bottom:1px solid #25343d}.filter-group summary{cursor:pointer;padding:10px 13px;list-style:none;font-size:14px}.filter-group summary::-webkit-details-marker{display:none}.filter-group summary:before{content:"▸";display:inline-block;width:17px;color:#9eb4c0}.filter-group[open] summary:before{content:"▾"}.filter-options{padding:0 13px 12px;display:grid;gap:6px}.filter-options label{display:flex;align-items:center;gap:8px;font-size:13px;color:#c9d7df;cursor:pointer}.filter-options input{flex:none;min-width:0;width:15px;height:15px;margin:0;accent-color:#86b9d1}.filter-shortcuts{display:flex;gap:12px;padding:0 13px 8px}.filter-shortcuts button{padding:0;background:none;border:0;color:#9ab9c8;font-size:12px}.steam-preferences{display:block;margin:0 10px 12px;padding:7px;background:#1c3442;border-radius:5px;text-align:center;text-decoration:none;color:#d3e4ec;font-size:12px}.results{min-width:0}.searchbar input{flex:1;min-width:100px}.searchbar select{min-width:170px}.preview-shell{overflow:hidden}.preview-shell img{width:100%;height:100%;object-fit:cover}.preview-state{display:none!important}.modal-preview img{height:calc(100vh - 190px);object-fit:contain}.modal-preview.large img{height:90vh}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.meta{padding:10px}.stats{gap:7px;font-size:10px}.name{font-size:13px}.actions{flex-wrap:wrap}.actions a,.actions button{font-size:11px}.toolbar>*{width:100%}}
   </style>
 </head>
 <body>
@@ -31,103 +31,162 @@
   <p class="sub">Utforsk Wallpaper Engine Workshop – søk, bla og forhåndsvis bakgrunnsbilder.</p>
 </header>
 <main>
-  <div class="toolbar">
+  <div class="searchbar">
     <input id="search" type="search" placeholder="Søk etter bakgrunnsbilder…" autocomplete="off">
-    <input id="tagSearch" type="search" placeholder="Filtrer tagger (skill med komma)…" autocomplete="off" aria-label="Filtrer tagger">
-    <select id="ageFilter" aria-label="Aldersfilter"><option value="13">13+ · skjul voksent innhold</option><option value="all">Alle aldre · streng filtrering</option></select>
-    <select id="typeFilter" aria-label="Filtrer etter type"><option value="">Alle typer</option><option value="Video">Video</option><option value="Scene">Scene</option><option value="Web">Web</option><option value="Application">Application</option><option value="Audio responsive">Audio responsive</option></select>
     <select id="sort" aria-label="Sorter">
       <option value="trend">Populære / trend</option><option value="mostrecent">Nyeste</option>
       <option value="lastupdated">Sist oppdatert</option><option value="totaluniquesubscribers">Flest abonnenter</option>
-      <option value="totalvotes">Flest stemmer</option>
+      <option value="toprated">Høyest vurdert</option>
     </select>
     <button id="go">Søk</button>
   </div>
-  <div class="status" id="status">Laster fra Steam Workshop…</div>
+  <div class="browse-layout">
+    <aside class="filters" aria-label="Workshop-filtre">
+      <div class="filters-heading">Filtrer resultater <button id="resetFilters" class="reset-btn" type="button">Nullstill</button></div>
+      <details class="filter-group">
+        <summary>Type</summary>
+        <div class="filter-options" id="typeOptions">
+          <label><input type="checkbox" value="Scene" checked> Scene</label>
+          <label><input type="checkbox" value="Video" checked> Video</label>
+          <label><input type="checkbox" value="Web" checked> Web</label>
+          <label><input type="checkbox" value="Application"> Application</label>
+        </div>
+      </details>
+      <details class="filter-group" open>
+        <summary>Age rating (Filtered)</summary>
+        <div class="filter-options" id="ageOptions">
+          <label><input type="checkbox" value="General" checked> G - All ages</label>
+          <label><input type="checkbox" value="Questionable"> PG13 - Parental guidance</label>
+          <label><input type="checkbox" value="Mature"> R - Mature</label>
+        </div>
+        <a class="steam-preferences" href="https://store.steampowered.com/account/preferences/" target="_blank" rel="noopener">◉ Steam Content Preferences ↗</a>
+      </details>
+      <details class="filter-group">
+        <summary>Resolution</summary>
+        <div class="filter-options" id="resolutionOptions">
+          <label><input type="checkbox" value="Widescreen"> Widescreen</label>
+          <label><input type="checkbox" value="Ultrawide"> Ultrawide</label>
+          <label><input type="checkbox" value="Dual monitor"> Dual monitor</label>
+          <label><input type="checkbox" value="Triple monitor"> Triple monitor</label>
+          <label><input type="checkbox" value="Portrait"> Portrait monitor / phone</label>
+          <label><input type="checkbox" value="Other resolution"> Other resolution</label>
+          <label><input type="checkbox" value="Dynamic resolution"> Dynamic resolution</label>
+        </div>
+      </details>
+      <details class="filter-group" open>
+        <summary>Tags (Filtered)</summary>
+        <div class="filter-shortcuts"><button type="button" data-tag-action="all">All</button><button type="button" data-tag-action="none">None</button></div>
+        <div class="filter-options tag-options" id="tagOptions">
+          <label><input type="checkbox" value="Abstract"> Abstract</label>
+          <label><input type="checkbox" value="Animal"> Animal</label>
+          <label><input type="checkbox" value="Anime"> Anime</label>
+          <label><input type="checkbox" value="Cartoon"> Cartoon</label>
+          <label><input type="checkbox" value="CGI"> CGI</label>
+          <label><input type="checkbox" value="Cyberpunk"> Cyberpunk</label>
+          <label><input type="checkbox" value="Fantasy"> Fantasy</label>
+          <label><input type="checkbox" value="Game"> Game</label>
+          <label><input type="checkbox" value="Girls"> Girls</label>
+          <label><input type="checkbox" value="Guys"> Guys</label>
+          <label><input type="checkbox" value="Landscape"> Landscape</label>
+          <label><input type="checkbox" value="Medieval"> Medieval</label>
+          <label><input type="checkbox" value="Memes"> Memes</label>
+          <label><input type="checkbox" value="MMD"> MMD</label>
+          <label><input type="checkbox" value="Music"> Music</label>
+          <label><input type="checkbox" value="Nature"> Nature</label>
+          <label><input type="checkbox" value="Pixel art"> Pixel art</label>
+          <label><input type="checkbox" value="Relaxing"> Relaxing</label>
+          <label><input type="checkbox" value="Retro"> Retro</label>
+          <label><input type="checkbox" value="Sci-Fi"> Sci-Fi</label>
+          <label><input type="checkbox" value="Sports"> Sports</label>
+          <label><input type="checkbox" value="Technology"> Technology</label>
+          <label><input type="checkbox" value="Television"> Television</label>
+          <label><input type="checkbox" value="Vehicle"> Vehicle</label>
+          <label><input type="checkbox" value="Unspecified genre"> Unspecified genre</label>
+        </div>
+      </details>
+    </aside>
+    <div class="results">
   <section class="grid" id="grid" aria-live="polite"></section>
   <div class="bottom"><button id="more">Last inn flere</button></div>
+    </div>
+  </div>
   <div class="notice">Data og forhåndsvisningsbilder leveres av Steam Community. Forhåndsvisningene er de mediene Steam publiserer; ikke alle Workshop-elementer har en direkte videoavspilling. Åpne Steam-siden for full informasjon og abonnement.</div>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true">
   <div class="dialog"><button class="close" id="close">Lukk ✕</button><div id="modalMedia"></div><h2 id="modalTitle"></h2><p id="modalDescription"></p><a id="modalLink" target="_blank" rel="noopener" style="color:#b8adff">Åpne på Steam ↗</a></div>
 </div>
-<script>
-const grid=document.querySelector('#grid'),statusEl=document.querySelector('#status'),more=document.querySelector('#more');
-let page=1,loading=false,searchTimer;
+<script> 
+const grid=document.querySelector('#grid'),more=document.querySelector('#more');
+let page=1,loading=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function previewSrc(url){return 'https://wallpaper-explorer.onrender.com/api/preview?url='+encodeURIComponent(url);}
 function media(url,large=false){
-  if(!url)return large?'<div class="empty">Ingen forhåndsvisning tilgjengelig.</div>':'<div class="preview"></div>';
-  const safe=esc(previewSrc(url));
-  if(/\.(mp4|webm|ogg)(\?|$)/i.test(url)){
-    return large?'<div class="video-wrap"><video class="preview" src="'+safe+'" autoplay controls loop playsinline></video></div>':'<video class="preview" src="'+safe+'" muted autoplay loop playsinline></video>';
-  }
-  const cls=large?'modal-preview':'preview-shell';
-  return '<div class="'+cls+'"><div class="preview-state">Kobler til Steam-forhåndsvisning…</div><img class="preview" src="'+safe+'" loading="'+(large?'eager':'lazy')+'" alt="Wallpaper preview"></div>';
-}
-function watchPreview(container){
- const wrap=container.querySelector('.modal-preview,.preview-shell');
- if(!wrap)return;
- const img=wrap.querySelector('img'),label=wrap.querySelector('.preview-state');
- if(!img||!label)return;
- let settled=false;
- const ready=()=>{if(settled)return;settled=true;wrap.classList.add('ready');label.textContent='Forhåndsvisning klar';};
- const failed=()=>{if(settled)return;settled=true;wrap.classList.add('failed');label.textContent='Steam-bildet kunne ikke lastes';};
- img.addEventListener('load',ready,{once:true});
- img.addEventListener('error',failed,{once:true});
- if(img.complete){if(img.naturalWidth>0)ready();else if(img.currentSrc)failed();}
- setTimeout(()=>{if(!settled)label.textContent='Venter på svar fra Steam…';},5000);
- setTimeout(()=>{if(!settled)label.textContent='Steam bruker lang tid – prøver fortsatt å laste…';},15000);
+ if(!url)return large?'<div class="empty">Ingen forhåndsvisning tilgjengelig.</div>':'<div class="preview"></div>';
+ const safe=esc(previewSrc(url));
+ if(/\.(mp4|webm|ogg)(\?|$)/i.test(url))return large?'<video src="'+safe+'" autoplay controls loop playsinline></video>':'<video class="preview" src="'+safe+'" muted autoplay loop playsinline></video>';
+ return '<div class="'+(large?'modal-preview':'preview-shell')+'"><img class="preview" src="'+safe+'" loading="'+(large?'eager':'lazy')+'" alt="Wallpaper preview"></div>';
 }
 function card(w){
-  const tags=(w.tags||[]).slice(0,3).map(t=>'<span class="tag">'+esc(t)+'</span>').join('');
-  return '<article class="card">'+media(w.preview)+'<div class="meta"><div class="name" title="'+esc(w.title)+'">'+esc(w.title)+'</div><div class="stats"><span>👁 '+Number(w.views||0).toLocaleString('no-NO')+'</span><span>★ '+Number(w.subscriptions||0).toLocaleString('no-NO')+'</span></div><div class="tags">'+tags+'</div><div class="actions"><button data-id="'+esc(w.id)+'">Forhåndsvis</button><a href="'+esc(w.url)+'" target="_blank" rel="noopener">Steam ↗</a></div></div></article>';
+ const tags=(w.tags||[]).slice(0,3).map(t=>'<span class="tag">'+esc(t)+'</span>').join('');
+ return '<article class="card">'+media(w.preview)+'<div class="meta"><div class="name" title="'+esc(w.title)+'">'+esc(w.title)+'</div><div class="stats"><span>👁 '+Number(w.views||0).toLocaleString('no-NO')+'</span><span>★ '+Number(w.subscriptions||0).toLocaleString('no-NO')+'</span></div><div class="tags">'+tags+'</div><div class="actions"><button data-id="'+esc(w.id)+'">Forhåndsvis</button><a href="'+esc(w.url)+'" target="_blank" rel="noopener">Steam ↗</a></div></div></article>';
+}
+function selected(id){return [...document.querySelectorAll('#'+id+' input:checked')].map(x=>x.value);}
+function filterParams(pageNo){
+ const p=new URLSearchParams({page:pageNo,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value});
+ selected('ageOptions').forEach(v=>p.append('age',v));
+ selected('typeOptions').forEach(v=>p.append('type',v));
+ selected('tagOptions').forEach(v=>p.append('required',v));
+ selected('resolutionOptions').forEach(v=>p.append('required',v));
+ return p;
 }
 async function load(reset=false){
  if(loading)return;loading=true;more.disabled=true;
  if(reset){page=1;grid.innerHTML='';}
- statusEl.textContent='Henter fra Steam Workshop…';
  try{
-  const params=new URLSearchParams({page,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value,type:document.querySelector('#typeFilter').value,tags:document.querySelector('#tagSearch').value.trim(),age:document.querySelector('#ageFilter').value});
-  const res=await fetch('https://wallpaper-explorer.onrender.com/api/wallpapers?'+params);const data=await res.json();
+  const res=await fetch('https://wallpaper-explorer.onrender.com/api/wallpapers?'+filterParams(page));const data=await res.json();
   if(!res.ok)throw new Error(data.error||'Kunne ikke hente resultater.');
-  if(reset&&data.items.length===0)grid.innerHTML='<div class="empty">Ingen treff. Prøv et annet søkeord.</div>';
+  if(reset&&data.items.length===0)grid.innerHTML='<div class="empty">Ingen treff. Prøv andre filtre.</div>';
   else grid.insertAdjacentHTML('beforeend',data.items.map(card).join(''));
-  statusEl.textContent=data.items.length?('Viser side '+page+' · '+data.items.length+' resultater på denne siden'):'Ingen flere resultater.';
   more.hidden=!data.has_more;page++;
- }catch(e){statusEl.textContent=e.message;more.hidden=true;}
+ }catch(e){if(reset)grid.innerHTML='<div class="empty">Kunne ikke hente fra Steam akkurat nå. Prøv igjen.</div>';more.hidden=true;}
  finally{loading=false;more.disabled=false;}
 }
 document.querySelector('#go').addEventListener('click',()=>load(true));
 document.querySelector('#search').addEventListener('keydown',e=>{if(e.key==='Enter')load(true)});
 document.querySelector('#sort').addEventListener('change',()=>load(true));
-document.querySelector('#typeFilter').addEventListener('change',()=>load(true));
-document.querySelector('#ageFilter').addEventListener('change',()=>load(true));
-document.querySelector('#tagSearch').addEventListener('keydown',e=>{if(e.key==='Enter')load(true)});
+document.querySelectorAll('.filters input').forEach(x=>x.addEventListener('change',()=>load(true)));
+document.querySelector('#resetFilters').addEventListener('click',()=>{
+ document.querySelectorAll('#typeOptions input').forEach(x=>x.checked=x.value!=='Application');
+ document.querySelectorAll('#ageOptions input').forEach(x=>x.checked=x.value==='General');
+ document.querySelectorAll('#resolutionOptions input,#tagOptions input').forEach(x=>x.checked=false);
+ load(true);
+});
+document.querySelectorAll('[data-tag-action]').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('#tagOptions input').forEach(x=>x.checked=b.dataset.tagAction==='none');
+ load(true);
+}));
 more.addEventListener('click',()=>load());
 grid.addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-id]');if(!btn)return;
  try{
-  const p=new URLSearchParams({page:1,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value,type:document.querySelector('#typeFilter').value,tags:document.querySelector('#tagSearch').value.trim(),age:document.querySelector('#ageFilter').value});
-  const data=await (await fetch('https://wallpaper-explorer.onrender.com/api/wallpapers?'+p)).json();const w=data.items.find(x=>x.id===btn.dataset.id);if(w)openModal(w);
+  const p=filterParams(1);const data=await (await fetch('https://wallpaper-explorer.onrender.com/api/wallpapers?'+p)).json();const w=data.items.find(x=>x.id===btn.dataset.id);if(w)openModal(w);
  }catch{}
 });
 function openModal(w){
  const host=document.querySelector('#modalMedia');
  host.innerHTML=media(w.preview,true)+'<button class="view-toggle" id="viewToggle" type="button">Fullskjerm ⛶</button>';
- watchPreview(host);
- const toggle=document.querySelector("#viewToggle");
- toggle.addEventListener("click",()=>{const img=host.querySelector(".modal-preview");if(!img)return;if(document.fullscreenElement===host){document.exitFullscreen();return;}if(host.requestFullscreen){host.requestFullscreen().catch(()=>{const large=img.classList.toggle("large");toggle.textContent=large?"Vanlig størrelse":"Fullskjerm ⛶";});}else{const large=img.classList.toggle("large");toggle.textContent=large?"Vanlig størrelse":"Fullskjerm ⛶";}});
- document.querySelector('#modalDescription').textContent='Viser Steam sin originale forhåndsvisning i høyest tilgjengelige kvalitet. Bruk knappen for større visning.';
+ const toggle=document.querySelector('#viewToggle');
+ toggle.addEventListener('click',()=>{const img=host.querySelector('.modal-preview');if(!img)return;if(document.fullscreenElement===host){document.exitFullscreen();return;}if(host.requestFullscreen)host.requestFullscreen().catch(()=>img.classList.toggle('large'));else img.classList.toggle('large');});
+ document.querySelector('#modalDescription').textContent='Steam-forhåndsvisning i høyest tilgjengelige kvalitet.';
  document.querySelector('#modalTitle').textContent=w.title+' · Steam-forhåndsvisning';
  document.querySelector('#modalLink').href=w.url;
  document.querySelector('#modal').classList.add('open');
 }
 function closeModal(){document.querySelector('#modal').classList.remove('open');document.querySelector('#modalMedia').innerHTML=''}
-document.addEventListener("fullscreenchange",()=>{const b=document.querySelector("#viewToggle");if(b)b.textContent=document.fullscreenElement===document.querySelector("#modalMedia")?"Avslutt fullskjerm":"Fullskjerm ⛶";});
+document.addEventListener('fullscreenchange',()=>{const b=document.querySelector('#viewToggle');if(b)b.textContent=document.fullscreenElement===document.querySelector('#modalMedia')?'Avslutt fullskjerm':'Fullskjerm ⛶'});
 document.querySelector('#close').addEventListener('click',closeModal);
 document.querySelector('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement)closeModal()});
 load(true);
 </script>
 </body>
