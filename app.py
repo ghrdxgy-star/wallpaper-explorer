@@ -1,6 +1,7 @@
 import os
 import re
 import time
+from itertools import product
 from urllib.parse import urlencode
 
 import requests
@@ -190,12 +191,39 @@ def wallpapers():
         return jsonify(result)
 
     try:
-        # Fetch the Steam page using the text query and sort order. Apply
-        # Wallpaper Engine filters locally to the returned item metadata.
-        ids = fetch_ids(page, search, sort)
+        # Steam ANDs repeated requiredtags[] values. Query the cross-product
+        # of selected options so choices within one group behave as OR.
+        all_groups = {
+            "age": {"General", "Questionable", "Mature"},
+            "type": {"Scene", "Video", "Web", "Application"},
+            "genre": {"Abstract", "Animal", "Anime", "Cartoon", "CGI", "Cyberpunk",
+                      "Fantasy", "Game", "Girls", "Guys", "Landscape", "Medieval",
+                      "Memes", "MMD", "Music", "Nature", "Pixel art", "Relaxing",
+                      "Retro", "Sci-Fi", "Sports", "Technology", "Television",
+                      "Vehicle", "Unspecified"},
+            "resolution": {"1280 x 720", "1366 x 768", "1920 x 1080", "2560 x 1440",
+                           "3840 x 2160", "3440 x 1440", "5120 x 1440", "1080 x 1920",
+                           "Other resolution"},
+        }
+        groups = []
+        for param, allowed in all_groups.items():
+            chosen = set(request.args.getlist(param)) & allowed
+            if chosen and chosen != allowed:
+                groups.append(sorted(chosen))
+        combinations = list(product(*groups)) if groups else [()]
+        ids, seen = [], set()
+        for combination in combinations[:24]:
+            for item_id in fetch_ids(page, search, sort, required_tags=combination):
+                if item_id not in seen:
+                    seen.add(item_id)
+                    ids.append(item_id)
+                if len(ids) >= 60:
+                    break
+            if len(ids) >= 60:
+                break
         if not ids:
             return jsonify({"items": [], "page": page, "count": 0, "has_more": False})
-        items = filter_workshop_items(fetch_details(ids))
+        items = fetch_details(ids)
         result = {
             "items": items,
             "page": page,
