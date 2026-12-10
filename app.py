@@ -4,7 +4,7 @@ import time
 from urllib.parse import urlencode
 
 import requests
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, Response
 
 app = Flask(__name__)
 
@@ -129,6 +129,44 @@ def wallpapers():
     except Exception:
         app.logger.exception("Workshop request failed")
         return jsonify({"error": "Kunne ikke hente Wallpaper Engine-elementer fra Steam."}), 502
+
+
+
+
+@app.get("/api/preview")
+def preview():
+    """Proxy public Steam preview images to avoid browser/CDN loading failures."""
+    from urllib.parse import urlparse
+    from urllib.parse import unquote
+
+    image_url = request.args.get("url", "")
+    parsed = urlparse(image_url)
+    allowed = ("steamusercontent.com", "steamstatic.com", "akamaihd.net")
+    if parsed.scheme != "https" or not any(
+        parsed.hostname == domain or (parsed.hostname or "").endswith("." + domain)
+        for domain in allowed
+    ):
+        return jsonify({"error": "Ugyldig Steam-bildeadresse."}), 400
+    try:
+        upstream = SESSION.get(image_url, timeout=20, stream=True)
+        final_host = urlparse(upstream.url).hostname or ""
+        if not any(final_host == d or final_host.endswith("." + d) for d in allowed):
+            upstream.close()
+            return jsonify({"error": "Ugyldig videresending fra bildekilden."}), 400
+        upstream.raise_for_status()
+        content_type = upstream.headers.get("content-type", "image/jpeg")
+        if not content_type.startswith("image/"):
+            upstream.close()
+            return jsonify({"error": "Steam returnerte ikke et bilde."}), 502
+        body = upstream.content
+        upstream.close()
+        response = Response(body, content_type=content_type)
+        response.headers["Cache-Control"] = "public, max-age=3600"
+        response.headers["Access-Control-Allow-Origin"] = "https://ghrdxgy-star.github.io"
+        return response
+    except requests.RequestException as exc:
+        app.logger.warning("Preview proxy failed: %s", exc)
+        return jsonify({"error": "Kunne ikke hente forhåndsvisningen fra Steam."}), 502
 
 
 @app.get("/health")
