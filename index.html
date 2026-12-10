@@ -21,7 +21,7 @@
     .bottom{display:flex;justify-content:center;margin:28px 0}.bottom button{min-width:170px}
     .notice{font-size:12px;color:var(--muted);margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
     .modal{position:fixed;inset:0;background:#05060a;display:none;place-items:center;padding:0;z-index:5}.modal.open{display:grid}.dialog{position:relative;width:100vw;height:100vh;max-height:100vh;overflow:auto;background:#05060a;border:0;border-radius:0;padding:16px;display:flex;flex-direction:column}
-    .dialog img,.dialog video{display:block;width:100%;height:calc(100vh - 150px);max-height:none;min-height:0;object-fit:contain;background:#05060a;border-radius:8px}.dialog h2{margin:12px 0 5px}.dialog p{color:#c0c5d5;white-space:pre-wrap;max-height:70px;overflow:auto}.close{align-self:flex-end;background:#292e40;border-color:#292e40}
+    .dialog img,.dialog video{display:block;width:100%;height:calc(100vh - 190px);max-height:none;min-height:0;object-fit:contain;background:#05060a;border-radius:8px}.video-wrap{position:relative}.video-wrap video{width:100%;height:calc(100vh - 190px);object-fit:contain;background:#05060a}.load-panel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#c9cce0;font-size:12px;margin:8px 0 12px}.load-track{height:7px;flex:1;min-width:100px;background:#252a3b;border-radius:10px;overflow:hidden}.load-track div{height:100%;width:0;background:#8b7cff;transition:width .2s}.load-panel small{color:var(--muted)}.dialog h2{margin:12px 0 5px}.dialog p{color:#c0c5d5;white-space:pre-wrap;max-height:70px;overflow:auto}.close{align-self:flex-end;background:#292e40;border-color:#292e40}
     @media(max-width:600px){header{padding:28px 17px 18px}main{padding:0 17px 35px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.meta{padding:10px}.stats{gap:7px;font-size:10px}.name{font-size:13px}.actions{flex-wrap:wrap}.actions a,.actions button{font-size:11px}.toolbar>*{width:100%}}
   </style>
 </head>
@@ -97,10 +97,27 @@ function openModal(w){
  const filename=w.filename||'';
  const playable=/\\.(mp4|webm|ogv|ogg)(?:[?#]|$)/i.test(original)||/\\.(mp4|webm|ogv|ogg)$/i.test(filename);
  host.innerHTML=playable
-   ? '<video src="'+esc(original)+'" autoplay controls loop playsinline style="width:100%;max-height:70vh;object-fit:contain;background:#05060a" onerror="this.insertAdjacentHTML(\'afterend\',\'<p>Originalfilen kunne ikke spilles av i nettleseren. Bruk Steam-lenken.</p>\')"></video>'
+   ? '<div class="video-wrap"><video id="originalVideo" src="'+esc(original)+'" autoplay controls loop playsinline></video><div class="load-panel"><div id="videoState">Kobler til video…</div><div class="load-track"><div id="videoProgress"></div></div><small id="videoPercent">0 % lastet</small></div></div>'
    : media(w.preview,true);
  document.querySelector('#modalTitle').textContent=w.title+(playable?' · Original video':' · Steam-forhåndsvisning');
- document.querySelector('#modalDescription').textContent=playable?'Spiller originalfilen fra Steam.':(w.file_url?'Steam-filen er ikke et vanlig videoformat som nettleseren kan spille av. Viser derfor Steams GIF-forhåndsvisning.':'Steam tilbyr ikke en direkte originalfil for dette elementet. Viser GIF-forhåndsvisningen.');
+ document.querySelector('#modalDescription').textContent=playable?'Originalfil funnet. Laste- og avspillingsstatus vises under videoen.':(w.file_url?'Steam-filen er ikke et vanlig videoformat som nettleseren kan spille av. Viser GIF-forhåndsvisningen.':'Steam tilbyr ikke en direkte original videofil for dette elementet. Viser GIF-forhåndsvisningen.');
+ if(playable){
+   const v=document.querySelector('#originalVideo'),state=document.querySelector('#videoState'),bar=document.querySelector('#videoProgress'),pct=document.querySelector('#videoPercent');
+   const update=()=>{
+     let loaded=0;
+     if(v.duration&&v.buffered.length)loaded=Math.min(100,Math.round(v.buffered.end(v.buffered.length-1)/v.duration*100));
+     bar.style.width=loaded+'%';pct.textContent=loaded+' % lastet';
+   };
+   v.addEventListener('loadstart',()=>state.textContent='Starter nedlasting…');
+   v.addEventListener('progress',update);
+   v.addEventListener('loadedmetadata',()=>state.textContent='Video funnet · klargjør avspilling');
+   v.addEventListener('canplay',()=>state.textContent='Video klar · kan spilles av');
+   v.addEventListener('playing',()=>state.textContent='Video spilles av nå');
+   v.addEventListener('waiting',()=>state.textContent='Bufferer video…');
+   v.addEventListener('error',()=>{state.textContent='Kunne ikke laste/spille videoen. Prøv Steam-lenken.';});
+   v.addEventListener('timeupdate',update);
+   update();
+ }
  document.querySelector('#modalLink').href=w.url;
  document.querySelector('#modal').classList.add('open');
 }
