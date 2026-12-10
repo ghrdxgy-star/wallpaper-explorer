@@ -105,6 +105,69 @@ def home():
     return render_template("index.html")
 
 
+def filter_workshop_items(items):
+    """Apply Wallpaper Engine-style filters to the Steam details for each item.
+
+    Choices within a filter group are OR; different groups are AND.
+    Steam's public browse page does not consistently apply every exclusion,
+    so these checks are done against the actual tags returned for each item.
+    """
+    selected_age = set(request.args.getlist("age"))
+    selected_types = set(request.args.getlist("type"))
+    selected_genres = set(request.args.getlist("genre"))
+    selected_resolutions = set(request.args.getlist("resolution"))
+
+    all_types = {"Scene", "Video", "Web", "Application"}
+    all_age = {"General", "Questionable", "Mature"}
+    all_genres = {
+        "Abstract", "Animal", "Anime", "Cartoon", "CGI", "Cyberpunk",
+        "Fantasy", "Game", "Girls", "Guys", "Landscape", "Medieval",
+        "Memes", "MMD", "Music", "Nature", "Pixel art", "Relaxing",
+        "Retro", "Sci-Fi", "Sports", "Technology", "Television",
+        "Vehicle", "Unspecified",
+    }
+    all_resolutions = {
+        "1280 x 720", "1366 x 768", "1920 x 1080", "2560 x 1440",
+        "3840 x 2160", "3440 x 1440", "5120 x 1440", "1080 x 1920",
+        "Other resolution",
+    }
+
+    # Ignore unknown values supplied by the browser.
+    selected_age &= all_age
+    selected_types &= all_types
+    selected_genres &= all_genres
+    selected_resolutions &= all_resolutions
+
+    filtered = []
+    for item in items:
+        tags = set(item.get("tags") or [])
+
+        # Rating: if one or more ratings are selected, accept any selected
+        # rating. Items without an explicit rating are treated as General.
+        if selected_age and len(selected_age) < len(all_age):
+            rating = next((tag for tag in tags if tag in all_age), "General")
+            if rating not in selected_age:
+                continue
+
+        # Type: selected types are alternatives, not simultaneous requirements.
+        if selected_types and len(selected_types) < len(all_types):
+            if not (tags & selected_types):
+                continue
+
+        # Genre tags are alternatives (OR) within this group.
+        if selected_genres and len(selected_genres) < len(all_genres):
+            if not (tags & selected_genres):
+                continue
+
+        # Resolution tags are alternatives (OR) within this group.
+        if selected_resolutions and len(selected_resolutions) < len(all_resolutions):
+            if not (tags & selected_resolutions):
+                continue
+
+        filtered.append(item)
+    return filtered
+
+
 @app.get("/api/wallpapers")
 def wallpapers():
     page = max(1, min(int(request.args.get("page", 1)), 100))
@@ -114,51 +177,31 @@ def wallpapers():
     if sort not in allowed_sorts:
         sort = "trend"
 
-    # Wallpaper Engine / Steam Workshop filter labels mapped to Steam tags.
-    allowed_tags = {
-        "Scene", "Video", "Web", "Application",
-        "Abstract", "Animal", "Anime", "Cartoon", "CGI", "Cyberpunk",
-        "Fantasy", "Game", "Girls", "Guys", "Landscape", "Medieval",
-        "Memes", "MMD", "Music", "Nature", "Pixel art", "Relaxing",
-        "Retro", "Sci-Fi", "Sports", "Technology", "Television",
-        "Vehicle", "Unspecified",
-        "Approved", "Audio responsive", "Customizable",
-        "Widescreen", "Ultrawide", "Dual monitor", "Triple monitor",
-        "Portrait", "Other resolution", "Dynamic resolution",
-        "1280 x 720", "1366 x 768", "1920 x 1080", "2560 x 1440",
-        "3840 x 2160", "3440 x 1440", "5120 x 1440", "1080 x 1920",
-    }
-    required_tags = [t for t in request.args.getlist("required") if t in allowed_tags]
-    if request.args.get("tagmode") == "none":
-        excluded_tags = [t for t in ("Abstract", "Animal", "Anime", "Cartoon", "CGI", "Cyberpunk", "Fantasy", "Game", "Girls", "Guys", "Landscape", "Medieval", "Memes", "MMD", "Music", "Nature", "Pixel art", "Relaxing", "Retro", "Sci-Fi", "Sports", "Technology", "Television", "Vehicle", "Unspecified")]
-    else:
-        excluded_tags = []
-    # The default age selection is G only. PG-13 and R content are excluded
-    # unless explicitly enabled in the age filter.
-    age_allowed = set(request.args.getlist("age"))
-    # Mature content remains excluded.
-    excluded_tags.append("Mature")
-    for rating in ("General", "Questionable"):
-        if rating not in age_allowed:
-            excluded_tags.append(rating)
-    # The Type section is an allow-list: unchecked types are excluded.
-    selected_types = set(request.args.getlist("type"))
-    for item_type in ("Scene", "Video", "Web", "Application"):
-        if item_type not in selected_types:
-            excluded_tags.append(item_type)
-
-    required_tags = list(dict.fromkeys(required_tags))
-    excluded_tags = [t for t in dict.fromkeys(excluded_tags) if t not in required_tags]
-    key = (page, search.lower(), sort, tuple(required_tags), tuple(excluded_tags))
+    # Include every filter in the cache key so changing a checkbox cannot
+    # accidentally return results cached for a different filter combination.
+    filter_key = tuple(sorted(
+        (name, value)
+        for name in ("age", "type", "genre", "resolution")
+        for value in request.args.getlist(name)
+    ))
+    key = (page, search.lower(), sort, filter_key)
     result = cached(key)
     if result is not None:
         return jsonify(result)
+
     try:
-        ids = fetch_ids(page, search, sort, required_tags, excluded_tags)
+        # Fetch the Steam page using the text query and sort order. Apply
+        # Wallpaper Engine filters locally to the returned item metadata.
+        ids = fetch_ids(page, search, sort)
         if not ids:
             return jsonify({"items": [], "page": page, "count": 0, "has_more": False})
-        items = fetch_details(ids)
-        result = {"items": items, "page": page, "count": len(items), "has_more": len(ids) >= 25}
+        items = filter_workshop_items(fetch_details(ids))
+        result = {
+            "items": items,
+            "page": page,
+            "count": len(items),
+            "has_more": len(ids) >= 25,
+        }
         store(key, result)
         return jsonify(result)
     except requests.RequestException as exc:
