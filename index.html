@@ -111,15 +111,32 @@ function openModal(w){
  const original=w.file_url||'',filename=w.filename||'';
  const playable=/\.(mp4|webm|ogv|ogg)(?:[?#]|$)/i.test(original)||/\.(mp4|webm|ogv|ogg)$/i.test(filename);
  if(playable){
-   host.innerHTML='<div class="video-wrap"><video id="originalVideo" src="'+esc(original)+'" autoplay controls loop playsinline></video><div class="load-panel"><div id="videoState">Kobler til originalvideo…</div><div class="load-track"><div id="videoProgress"></div></div><small id="videoPercent">0 % lastet</small></div></div>';
+   host.innerHTML='<div class="video-wrap"><video id="originalVideo" src="'+esc('https://wallpaper-explorer.onrender.com/api/video?url='+encodeURIComponent(original))+'" autoplay controls loop playsinline preload="auto"></video><div class="load-panel"><div id="videoState">Kobler til Steam-video…</div><div class="load-track"><div id="videoProgress"></div></div><small id="videoPercent">0 % bufret</small></div></div>';
    const v=document.querySelector('#originalVideo'),state=document.querySelector('#videoState'),bar=document.querySelector('#videoProgress'),pct=document.querySelector('#videoPercent');
-   const update=()=>{let loaded=0;if(v.duration&&v.buffered.length)loaded=Math.min(100,Math.round(v.buffered.end(v.buffered.length-1)/v.duration*100));bar.style.width=loaded+'%';pct.textContent=loaded+' % lastet';};
-   v.addEventListener('loadstart',()=>state.textContent='Laster ned video…');v.addEventListener('progress',update);
-   v.addEventListener('loadedmetadata',()=>state.textContent='Video mottatt · gjør klar forhåndsvisning…');
-   v.addEventListener('canplay',()=>state.textContent='Forhåndsvisning klar');
+   const update=()=>{
+     let loaded=0;
+     if(Number.isFinite(v.duration)&&v.duration>0&&v.buffered.length){
+       let end=0;
+       for(let i=0;i<v.buffered.length;i++)end=Math.max(end,v.buffered.end(i));
+       loaded=Math.min(100,Math.round(end/v.duration*100));
+     }
+     bar.style.width=loaded+'%';
+     pct.textContent=loaded+' % bufret';
+   };
+   v.addEventListener('loadstart',()=>state.textContent='Starter nedlasting fra Steam…');
+   v.addEventListener('progress',()=>{update();if(state.textContent.startsWith('Starter'))state.textContent='Laster ned video…';});
+   v.addEventListener('loadedmetadata',()=>{update();state.textContent='Videoinfo mottatt · laster videodata…';});
+   v.addEventListener('loadeddata',()=>{update();state.textContent='Videodata mottatt…';});
+   v.addEventListener('canplay',()=>{update();state.textContent='Video klar til avspilling';});
    v.addEventListener('playing',()=>state.textContent='Video spilles av');
-   v.addEventListener('waiting',()=>state.textContent='Bufferer video…');
-   v.addEventListener('error',()=>state.textContent='Videoen kunne ikke lastes eller spilles av');update();
+   v.addEventListener('waiting',()=>state.textContent='Bufferer video – venter på mer data…');
+   v.addEventListener('stalled',()=>state.textContent='Nedlastingen står stille – venter på Steam…');
+   v.addEventListener('suspend',update);
+   v.addEventListener('error',()=>{
+     const errors={1:'Nedlastingen ble avbrutt.',2:'Nettverksfeil ved henting fra Steam.',3:'Videoformatet kan ikke spilles av i nettleseren.',4:'Videokilden eller formatet støttes ikke.'};
+     state.textContent=errors[v.error?.code]||'Videoen kunne ikke lastes eller spilles av.';
+   });
+   update();
    document.querySelector('#modalDescription').textContent='Originalvideo funnet. Status og buffer vises under videoen.';
  }else{
    host.innerHTML=media(w.preview,true);
