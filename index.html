@@ -64,13 +64,15 @@
       <details class="filter-group">
         <summary>Resolution</summary>
         <div class="filter-options" id="resolutionOptions">
-          <label><input type="checkbox" value="Widescreen"> Widescreen</label>
-          <label><input type="checkbox" value="Ultrawide"> Ultrawide</label>
-          <label><input type="checkbox" value="Dual monitor"> Dual monitor</label>
-          <label><input type="checkbox" value="Triple monitor"> Triple monitor</label>
-          <label><input type="checkbox" value="Portrait"> Portrait monitor / phone</label>
+          <label><input type="checkbox" value="1280 x 720"> 1280 x 720</label>
+          <label><input type="checkbox" value="1366 x 768"> 1366 x 768</label>
+          <label><input type="checkbox" value="1920 x 1080"> 1920 x 1080</label>
+          <label><input type="checkbox" value="2560 x 1440"> 2560 x 1440</label>
+          <label><input type="checkbox" value="3840 x 2160"> 3840 x 2160</label>
+          <label><input type="checkbox" value="3440 x 1440"> 3440 x 1440 · Ultrawide</label>
+          <label><input type="checkbox" value="5120 x 1440"> 5120 x 1440 · Dual monitor</label>
+          <label><input type="checkbox" value="1080 x 1920"> 1080 x 1920 · Portrait</label>
           <label><input type="checkbox" value="Other resolution"> Other resolution</label>
-          <label><input type="checkbox" value="Dynamic resolution"> Dynamic resolution</label>
         </div>
       </details>
       <details class="filter-group" open>
@@ -117,7 +119,7 @@
 </div>
 <script> 
 const grid=document.querySelector('#grid'),more=document.querySelector('#more');
-let page=1,loading=false;
+let page=1,loading=false,tagMode='all';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function previewSrc(url){return 'https://wallpaper-explorer.onrender.com/api/preview?url='+encodeURIComponent(url);}
 function media(url,large=false){
@@ -136,6 +138,7 @@ function filterParams(pageNo){
  selected('ageOptions').forEach(v=>p.append('age',v));
  selected('typeOptions').forEach(v=>p.append('type',v));
  const chosenTags=selected('tagOptions');
+ p.set('tagmode',tagMode);
  const allTags=[...document.querySelectorAll('#tagOptions input')].map(x=>x.value);
  if(chosenTags.length&&chosenTags.length<allTags.length)chosenTags.forEach(v=>p.append('required',v));
  selected('resolutionOptions').forEach(v=>p.append('required',v));
@@ -161,10 +164,12 @@ document.querySelector('#resetFilters').addEventListener('click',()=>{
  document.querySelectorAll('#typeOptions input').forEach(x=>x.checked=x.value!=='Application');
  document.querySelectorAll('#ageOptions input').forEach(x=>x.checked=x.value==='General');
  document.querySelectorAll('#resolutionOptions input,#tagOptions input').forEach(x=>x.checked=false);
+ tagMode='all';
  load(true);
 });
 document.querySelectorAll('[data-tag-action]').forEach(b=>b.addEventListener('click',()=>{
- document.querySelectorAll('#tagOptions input').forEach(x=>x.checked=b.dataset.tagAction==='all');
+ document.querySelectorAll('#tagOptions input').forEach(x=>x.checked=false);
+ tagMode=b.dataset.tagAction;
  load(true);
 }));
 more.addEventListener('click',()=>load());
