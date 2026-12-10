@@ -1,0 +1,113 @@
+import os
+import re
+import time
+from urllib.parse import urlencode
+
+import requests
+from flask import Flask, jsonify, render_template, request
+
+app = Flask(__name__)
+APP_ID = "431960"  # Wallpaper Engine Workshop
+BASE = "https://steamcommunity.com/workshop/browse/"
+DETAILS = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/"
+SESSION = requests.Session()
+SESSION.headers.update({"User-Agent": "Mozilla/5.0 (compatible; WallpaperExplorer/1.0)"})
+CACHE = {}
+CACHE_TTL = 180
+
+
+def cached(key):
+    item = CACHE.get(key)
+    if item and time.time() - item[0] < CACHE_TTL:
+        return item[1]
+    return None
+
+
+def store(key, value):
+    CACHE[key] = (time.time(), value)
+
+
+def fetch_ids(page, search, sort):
+    params = {
+        "appid": APP_ID,
+        "searchtext": search,
+        "p": page,
+        "browsesort": sort,
+        "section": "readytouseitems",
+    }
+    response = SESSION.get(BASE, params=params, timeout=18)
+    response.raise_for_status()
+    # Steam currently includes publishedfileid attributes in its Workshop HTML.
+    ids = list(dict.fromkeys(re.findall(r'publishedfileid["\'\s:=]+(\d{5,})', response.text)))
+    if not ids:
+        ids = list(dict.fromkeys(re.findall(r'"publishedfileid"\s*:\s*"?([0-9]{5,})', response.text)))
+    return ids[:30]
+
+
+def fetch_details(ids):
+    if not ids:
+        return []
+    data = {"itemcount": len(ids)}
+    for index, item_id in enumerate(ids):
+        data[f"publishedfileids[{index}]"] = item_id
+    response = SESSION.post(DETAILS, data=data, timeout=20)
+    response.raise_for_status()
+    items = response.json().get("response", {}).get("publishedfiledetails", [])
+    result = []
+    for item in items:
+        if item.get("result") != 1:
+            continue
+        result.append({
+            "id": str(item.get("publishedfileid", "")),
+            "title": item.get("title") or "Untitled wallpaper",
+            "description": item.get("description") or "",
+            "preview": item.get("preview_url") or "",
+            "views": item.get("views", 0),
+            "subscriptions": item.get("subscriptions", 0),
+            "favorites": item.get(" favorited", item.get("favorited", 0)),
+            "file_size": item.get("file_size", 0),
+            "tags": [tag.get("tag") for tag in item.get("tags", []) if tag.get("tag")],
+            "url": f"https://steamcommunity.com/sharedfiles/filedetails/?id={item.get('publishedfileid')}",
+            "created": item.get("time_created", 0),
+            "updated": item.get("time_updated", 0),
+        })
+    return result
+
+
+@app.get("/")
+def home():
+    return render_template("index.html")
+
+
+@app.get("/api/wallpapers")
+def wallpapers():
+    page = max(1, min(int(request.args.get("page", 1)), 100))
+    search = request.args.get("search", "").strip()[:100]
+    sort = request.args.get("sort", "trend")
+    allowed = {"trend", "mostrecent", "lastupdated", "totaluniquesubscribers", "totalvotes"}
+    if sort not in allowed:
+        sort = "trend"
+    key = (page, search.lower(), sort)
+    result = cached(key)
+    if result is not None:
+        return jsonify(result)
+    try:
+        ids = fetch_ids(page, search, sort)
+        items = fetch_details(ids)
+        result = {"items": items, "page": page, "count": len(items), "has_more": len(ids) >= 25}
+        store(key, result)
+        return jsonify(result)
+    except requests.RequestException as exc:
+        return jsonify({"error": "Steam Workshop svarer ikke akkurat nå. Prøv igjen om litt.", "detail": str(exc)}), 502
+    except Exception:
+        app.logger.exception("Workshop request failed")
+        return jsonify({"error": "Kunne ikke hente Wallpaper Engine-elementer fra Steam."}), 502
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
