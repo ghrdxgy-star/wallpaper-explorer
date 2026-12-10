@@ -119,7 +119,8 @@ def filter_workshop_items(items):
     selected_resolutions = set(request.args.getlist("resolution"))
 
     all_types = {"Scene", "Video", "Web", "Application"}
-    all_age = {"General", "Questionable", "Mature"}
+    # Only safe ratings are supported; Mature items are always excluded.
+    all_age = {"General", "Questionable"}
     all_genres = {
         "Abstract", "Animal", "Anime", "Cartoon", "CGI", "Cyberpunk",
         "Fantasy", "Game", "Girls", "Guys", "Landscape", "Medieval",
@@ -143,12 +144,13 @@ def filter_workshop_items(items):
     for item in items:
         tags = set(item.get("tags") or [])
 
-        # Rating: if one or more ratings are selected, accept any selected
-        # rating. Items without an explicit rating are treated as General.
-        if selected_age and len(selected_age) < len(all_age):
-            rating = next((tag for tag in tags if tag in all_age), "General")
-            if rating not in selected_age:
-                continue
+        # Use the actual Steam tags for age filtering.
+        # Mature items are always excluded; unmarked items are treated as General.
+        if "Mature" in tags:
+            continue
+        rating = next((tag for tag in tags if tag in all_age), "General")
+        if selected_age and rating not in selected_age:
+            continue
 
         # Type: selected types are alternatives, not simultaneous requirements.
         if selected_types and len(selected_types) < len(all_types):
@@ -194,7 +196,7 @@ def wallpapers():
         # Steam ANDs repeated requiredtags[] values. Query the cross-product
         # of selected options so choices within one group behave as OR.
         all_groups = {
-            "age": {"General", "Questionable", "Mature"},
+            "age": {"General", "Questionable"},
             "type": {"Scene", "Video", "Web", "Application"},
             "genre": {"Abstract", "Animal", "Anime", "Cartoon", "CGI", "Cyberpunk",
                       "Fantasy", "Game", "Girls", "Guys", "Landscape", "Medieval",
@@ -223,7 +225,7 @@ def wallpapers():
                 break
         if not ids:
             return jsonify({"items": [], "page": page, "count": 0, "has_more": False})
-        items = fetch_details(ids)
+        items = filter_workshop_items(fetch_details(ids))
         result = {
             "items": items,
             "page": page,
