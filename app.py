@@ -125,9 +125,14 @@ def wallpapers():
         "Approved", "Audio responsive", "Customizable",
         "Widescreen", "Ultrawide", "Dual monitor", "Triple monitor",
         "Portrait", "Other resolution", "Dynamic resolution",
+        "1280 x 720", "1366 x 768", "1920 x 1080", "2560 x 1440",
+        "3840 x 2160", "3440 x 1440", "5120 x 1440", "1080 x 1920",
     }
     required_tags = [t for t in request.args.getlist("required") if t in allowed_tags]
-    excluded_tags = [t for t in request.args.getlist("excluded") if t in allowed_tags or t in {"General", "Questionable", "Mature", "Unspecified"}]
+    if request.args.get("tagmode") == "none":
+        excluded_tags = [t for t in ("Abstract", "Animal", "Anime", "Cartoon", "CGI", "Cyberpunk", "Fantasy", "Game", "Girls", "Guys", "Landscape", "Medieval", "Memes", "MMD", "Music", "Nature", "Pixel art", "Relaxing", "Retro", "Sci-Fi", "Sports", "Technology", "Television", "Vehicle", "Unspecified")]
+    else:
+        excluded_tags = []
     # The default age selection is G only. PG-13 and R content are excluded
     # unless explicitly enabled in the age filter.
     age_allowed = set(request.args.getlist("age"))
