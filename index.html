@@ -33,6 +33,8 @@
 <main>
   <div class="toolbar">
     <input id="search" type="search" placeholder="Søk etter bakgrunnsbilder…" autocomplete="off">
+    <input id="tagSearch" type="search" placeholder="Filtrer tagger (skill med komma)…" autocomplete="off" aria-label="Filtrer tagger">
+    <select id="ageFilter" aria-label="Aldersfilter"><option value="13">13+ · skjul voksent innhold</option><option value="all">Alle aldre · streng filtrering</option></select>
     <select id="typeFilter" aria-label="Filtrer etter type"><option value="">Alle typer</option><option value="Video">Video</option><option value="Scene">Scene</option><option value="Web">Web</option><option value="Application">Application</option><option value="Audio responsive">Audio responsive</option></select>
     <select id="sort" aria-label="Sorter">
       <option value="trend">Populære / trend</option><option value="mostrecent">Nyeste</option>
@@ -86,7 +88,7 @@ async function load(reset=false){
  if(reset){page=1;grid.innerHTML='';}
  statusEl.textContent='Henter fra Steam Workshop…';
  try{
-  const params=new URLSearchParams({page,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value,type:document.querySelector('#typeFilter').value});
+  const params=new URLSearchParams({page,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value,type:document.querySelector('#typeFilter').value,tags:document.querySelector('#tagSearch').value.trim(),age:document.querySelector('#ageFilter').value});
   const res=await fetch('https://wallpaper-explorer.onrender.com/api/wallpapers?'+params);const data=await res.json();
   if(!res.ok)throw new Error(data.error||'Kunne ikke hente resultater.');
   if(reset&&data.items.length===0)grid.innerHTML='<div class="empty">Ingen treff. Prøv et annet søkeord.</div>';
@@ -100,19 +102,23 @@ document.querySelector('#go').addEventListener('click',()=>load(true));
 document.querySelector('#search').addEventListener('keydown',e=>{if(e.key==='Enter')load(true)});
 document.querySelector('#sort').addEventListener('change',()=>load(true));
 document.querySelector('#typeFilter').addEventListener('change',()=>load(true));
+document.querySelector('#ageFilter').addEventListener('change',()=>load(true));
+document.querySelector('#tagSearch').addEventListener('keydown',e=>{if(e.key==='Enter')load(true)});
 more.addEventListener('click',()=>load());
 grid.addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-id]');if(!btn)return;
  try{
-  const p=new URLSearchParams({page:1,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value,type:document.querySelector('#typeFilter').value});
+  const p=new URLSearchParams({page:1,search:document.querySelector('#search').value.trim(),sort:document.querySelector('#sort').value,type:document.querySelector('#typeFilter').value,tags:document.querySelector('#tagSearch').value.trim(),age:document.querySelector('#ageFilter').value});
   const data=await (await fetch('https://wallpaper-explorer.onrender.com/api/wallpapers?'+p)).json();const w=data.items.find(x=>x.id===btn.dataset.id);if(w)openModal(w);
  }catch{}
 });
 function openModal(w){
  const host=document.querySelector('#modalMedia');
- host.innerHTML=media(w.preview,true);
+ host.innerHTML=media(w.preview,true)+'<button class="view-toggle" id="viewToggle" type="button">Gjør forhåndsvisningen større ⛶</button>';
  watchPreview(host);
- document.querySelector('#modalDescription').textContent='Viser Steam sin originale forhåndsvisning i høyest tilgjengelige kvalitet. Animerte GIF-er spilles direkte i forhåndsvisningen.';
+ const toggle=document.querySelector("#viewToggle");
+ toggle.addEventListener("click",()=>{const img=host.querySelector(".modal-preview");if(!img)return;const large=img.classList.toggle("large");toggle.textContent=large?"Vanlig størrelse":"Gjør forhåndsvisningen større ⛶";});
+ document.querySelector('#modalDescription').textContent='Viser Steam sin originale forhåndsvisning i høyest tilgjengelige tilgjengelige kvalitet. Bruk knappen for større visning.';
  document.querySelector('#modalTitle').textContent=w.title+' · Steam-forhåndsvisning';
  document.querySelector('#modalLink').href=w.url;
  document.querySelector('#modal').classList.add('open');
