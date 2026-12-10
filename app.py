@@ -135,20 +135,19 @@ def wallpapers():
 
 @app.get("/api/preview")
 def preview():
-    """Proxy public Steam preview images to avoid browser/CDN loading failures."""
+    """Proxy public Steam preview images."""
     from urllib.parse import urlparse
-    from urllib.parse import unquote
 
     image_url = request.args.get("url", "")
     parsed = urlparse(image_url)
-    allowed = ("steamusercontent.com", "steamstatic.com", "akamaihd.net")
+    allowed = ("steamusercontent.com", "steamstatic.com", "akamaihd.net", "steamcontent.com")
     if parsed.scheme != "https" or not any(
         parsed.hostname == domain or (parsed.hostname or "").endswith("." + domain)
         for domain in allowed
     ):
         return jsonify({"error": "Ugyldig Steam-bildeadresse."}), 400
     try:
-        upstream = SESSION.get(image_url, timeout=20, stream=True)
+        upstream = SESSION.get(image_url, timeout=30, stream=True)
         final_host = urlparse(upstream.url).hostname or ""
         if not any(final_host == d or final_host.endswith("." + d) for d in allowed):
             upstream.close()
@@ -162,11 +161,62 @@ def preview():
         upstream.close()
         response = Response(body, content_type=content_type)
         response.headers["Cache-Control"] = "public, max-age=3600"
-        response.headers["Access-Control-Allow-Origin"] = "https://ghrdxgy-star.github.io"
         return response
     except requests.RequestException as exc:
         app.logger.warning("Preview proxy failed: %s", exc)
         return jsonify({"error": "Kunne ikke hente forhåndsvisningen fra Steam."}), 502
+
+
+@app.get("/api/video")
+def video():
+    """Stream a public Steam-hosted video and preserve HTTP byte-range requests."""
+    from urllib.parse import urlparse
+
+    video_url = request.args.get("url", "")
+    parsed = urlparse(video_url)
+    allowed = ("steamusercontent.com", "steamstatic.com", "akamaihd.net", "steamcontent.com")
+    if parsed.scheme != "https" or not any(
+        parsed.hostname == domain or (parsed.hostname or "").endswith("." + domain)
+        for domain in allowed
+    ):
+        return jsonify({"error": "Ugyldig Steam-videoadresse."}), 400
+
+    headers = {}
+    if request.headers.get("Range"):
+        headers["Range"] = request.headers["Range"]
+    try:
+        upstream = SESSION.get(video_url, headers=headers, timeout=60, stream=True)
+        final_host = urlparse(upstream.url).hostname or ""
+        if not any(final_host == d or final_host.endswith("." + d) for d in allowed):
+            upstream.close()
+            return jsonify({"error": "Ugyldig videresending fra videokilden."}), 400
+        if upstream.status_code not in (200, 206):
+            status = upstream.status_code
+            upstream.close()
+            return jsonify({"error": "Steam kunne ikke levere videofilen.", "upstream_status": status}), 502
+
+        content_type = upstream.headers.get("Content-Type", "application/octet-stream")
+        response_headers = {"Accept-Ranges": upstream.headers.get("Accept-Ranges", "bytes")}
+        for name in ("Content-Length", "Content-Range", "Last-Modified", "ETag"):
+            if upstream.headers.get(name):
+                response_headers[name] = upstream.headers[name]
+
+        def generate():
+            try:
+                for chunk in upstream.iter_content(chunk_size=256 * 1024):
+                    if chunk:
+                        yield chunk
+            finally:
+                upstream.close()
+
+        response = Response(generate(), status=upstream.status_code, content_type=content_type)
+        for name, value in response_headers.items():
+            response.headers[name] = value
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    except requests.RequestException as exc:
+        app.logger.warning("Video proxy failed: %s", exc)
+        return jsonify({"error": "Kunne ikke hente videoen fra Steam."}), 502
 
 
 @app.get("/health")
