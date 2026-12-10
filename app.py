@@ -48,10 +48,20 @@ def fetch_ids(page, search, sort):
     response.raise_for_status()
     app.logger.info("Steam Workshop browse: status=%s url=%s bytes=%s content_type=%s", response.status_code, response.url, len(response.text), response.headers.get("content-type"))
     app.logger.info("Steam Workshop HTML sample: %r", response.text[:1200])
-    # Steam currently includes publishedfileid attributes in its Workshop HTML.
-    ids = list(dict.fromkeys(re.findall(r'publishedfileid["\'\s:=]+(\d{5,})', response.text)))
-    if not ids:
-        ids = list(dict.fromkeys(re.findall(r'"publishedfileid"\s*:\s*"?([0-9]{5,})', response.text)))
+    # Steam changes its Workshop markup periodically. Accept common
+    # data attributes, embedded JSON fields, and item-detail links.
+    patterns = [
+        r'data-publishedfileid\s*=\s*["\'](\d{5,})',
+        r'publishedfileid["\'\s:=]+(\d{5,})',
+        r'"publishedfileid"\s*:\s*"?([0-9]{5,})',
+        r'/sharedfiles/filedetails/\?id=(\d{5,})',
+        r'/filedetails/\?id=(\d{5,})',
+    ]
+    found = []
+    for pattern in patterns:
+        found.extend(re.findall(pattern, response.text, flags=re.IGNORECASE))
+    ids = list(dict.fromkeys(found))
+    app.logger.info("Workshop parser found %s IDs from %s bytes of Steam HTML", len(ids), len(response.text))
     return ids[:30]
 
 
@@ -105,6 +115,9 @@ def wallpapers():
     try:
         ids = fetch_ids(page, search, sort)
         items = fetch_details(ids)
+        if not ids:
+            app.logger.warning("Steam returned no recognizable Workshop IDs for search=%r page=%s", search, page)
+            return jsonify({"error": "Steam-søket ga ingen lesbare Workshop-ID-er. Steam kan ha endret sidens HTML eller blokkert forespørselen."}), 502
         result = {"items": items, "page": page, "count": len(items), "has_more": len(ids) >= 25}
         store(key, result)
         return jsonify(result)
