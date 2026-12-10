@@ -54,11 +54,11 @@ def fetch_ids(page, search, sort, required_tags=None, excluded_tags=None):
     response.raise_for_status()
     app.logger.info("Steam Workshop browse: status=%s url=%s bytes=%s", response.status_code, response.url, len(response.text))
     patterns = [
-        r'data-publishedfileid\\s*=\\s*["\\'](\\d{5,})',
-        r'publishedfileid["\\'\\s:=]+(\\d{5,})',
-        r'"publishedfileid"\\s*:\\s*"?([0-9]{5,})',
-        r'/sharedfiles/filedetails/\\?id=(\\d{5,})',
-        r'/filedetails/\\?id=(\\d{5,})',
+        r'data-publishedfileid\s*=\s*["\'](\d{5,})',
+        r'publishedfileid["\'\s:=]+(\d{5,})',
+        r'"publishedfileid"\s*:\s*"?([0-9]{5,})',
+        r'/sharedfiles/filedetails/\?id=(\d{5,})',
+        r'/filedetails/\?id=(\d{5,})',
     ]
     found = []
     for pattern in patterns:
