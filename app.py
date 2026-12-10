@@ -135,11 +135,12 @@ def wallpapers():
         items = fetch_details(ids)
         # Steam only exposes limited mature-content flags through this endpoint.
         # Apply a conservative filter using the available flags and creator tags.
-        if age_filter == "13":
+        if age_filter == "all":
             def flagged(item):
                 flags = item.get("age_flags", {})
                 labels = {str(tag).strip().lower() for tag in item.get("tags", [])}
-                return flags.get("sex") or flags.get("violence") or bool(labels & {"mature", "adult", "18+", "nsfw"})
+                return (flags.get("sex") or flags.get("violence")
+                        or bool(labels & {"mature", "adult", "18+", "nsfw"}))
             items = [item for item in items if not flagged(item)]
         else:
             def adult_flagged(item):
