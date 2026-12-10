@@ -36,7 +36,7 @@ def store(key, value):
     CACHE[key] = (time.time(), value)
 
 
-def fetch_ids(page, search, sort, wallpaper_type=""):
+def fetch_ids(page, search, sort, wallpaper_type="", tag_filters=None):
     params = {
         "appid": APP_ID,
         "searchtext": search,
@@ -46,6 +46,10 @@ def fetch_ids(page, search, sort, wallpaper_type=""):
     }
     if wallpaper_type:
         params["requiredtags[]"] = wallpaper_type
+    if tag_filters:
+        params["requiredtags[]"] = [*([wallpaper_type] if wallpaper_type else []), *tag_filters]
+        if not wallpaper_type:
+            params["requiredtags[]"] = tag_filters
     response = SESSION.get(BASE, params=params, timeout=18)
     response.raise_for_status()
     app.logger.info("Steam Workshop browse: status=%s url=%s bytes=%s content_type=%s", response.status_code, response.url, len(response.text), response.headers.get("content-type"))
@@ -93,6 +97,7 @@ def fetch_details(ids):
             "favorites": item.get(" favorited", item.get("favorited", 0)),
             "file_size": item.get("file_size", 0),
             "tags": [tag.get("tag") for tag in item.get("tags", []) if tag.get("tag")],
+            "age_flags": {"sex": bool(item.get("maybe_inappropriate_sex", False)), "violence": bool(item.get("maybe_inappropriate_violence", False))},
             "url": f"https://steamcommunity.com/sharedfiles/filedetails/?id={item.get('publishedfileid')}",
             "created": item.get("time_created", 0),
             "updated": item.get("time_updated", 0),
@@ -111,19 +116,37 @@ def wallpapers():
     search = request.args.get("search", "").strip()[:100]
     sort = request.args.get("sort", "trend")
     wallpaper_type = request.args.get("type", "").strip()[:40]
+    tag_filters = [t.strip()[:40] for t in request.args.get("tags", "").split(",") if t.strip()][:5]
+    age_filter = request.args.get("age", "13").strip()
+    if age_filter not in {"all", "13"}:
+        age_filter = "13"
     allowed_types = {"Video", "Scene", "Web", "Application", "Audio responsive"}
     if wallpaper_type not in allowed_types:
         wallpaper_type = ""
     allowed = {"trend", "mostrecent", "lastupdated", "totaluniquesubscribers", "totalvotes"}
     if sort not in allowed:
         sort = "trend"
-    key = (page, search.lower(), sort, wallpaper_type)
+    key = (page, search.lower(), sort, wallpaper_type, tuple(t.lower() for t in tag_filters), age_filter)
     result = cached(key)
     if result is not None:
         return jsonify(result)
     try:
-        ids = fetch_ids(page, search, sort, wallpaper_type)
+        ids = fetch_ids(page, search, sort, wallpaper_type, tag_filters)
         items = fetch_details(ids)
+        # Steam only exposes limited mature-content flags through this endpoint.
+        # Apply a conservative filter using the available flags and creator tags.
+        if age_filter == "13":
+            def flagged(item):
+                flags = item.get("age_flags", {})
+                labels = {str(tag).strip().lower() for tag in item.get("tags", [])}
+                return flags.get("sex") or flags.get("violence") or bool(labels & {"mature", "adult", "18+", "nsfw"})
+            items = [item for item in items if not flagged(item)]
+        else:
+            def adult_flagged(item):
+                flags = item.get("age_flags", {})
+                labels = {str(tag).strip().lower() for tag in item.get("tags", [])}
+                return flags.get("sex") or bool(labels & {"adult", "18+", "nsfw"})
+            items = [item for item in items if not adult_flagged(item)]
         if not ids:
             app.logger.warning("Steam returned no recognizable Workshop IDs for search=%r page=%s", search, page)
             return jsonify({"error": "Steam-søket ga ingen lesbare Workshop-ID-er. Steam kan ha endret sidens HTML eller blokkert forespørselen."}), 502
