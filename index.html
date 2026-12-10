@@ -14,7 +14,7 @@
     input{flex:1;min-width:210px}select{min-width:175px}button{cursor:pointer;background:#6f61e8;border-color:#6f61e8;font-weight:650}button:disabled{opacity:.5;cursor:wait}
     .status{color:var(--muted);min-height:25px;margin:10px 2px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:17px}
     .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;transition:transform .18s,border-color .18s}.card:hover{transform:translateY(-3px);border-color:#665bd0}
-    .preview{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#080a10}.preview-shell{position:relative;width:100%;aspect-ratio:16/9;background:#080a10;overflow:hidden}.preview-shell .preview{height:100%;aspect-ratio:auto}.preview-state{position:absolute;left:9px;bottom:9px;padding:5px 8px;border-radius:7px;background:#080a10dd;color:#fff;font-size:11px;z-index:1}.preview-shell.ready .preview-state{display:none}.preview-shell.failed .preview-state{background:#8b3030}.modal-preview{position:relative}.modal-preview img{width:100%;height:calc(100vh - 190px);object-fit:contain;background:#05060a}.modal-preview .preview-state{bottom:14px;left:14px;font-size:13px}.meta{padding:13px 14px 15px}.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+    .preview{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#080a10}.preview-shell{position:relative;width:100%;aspect-ratio:16/9;background:#080a10;overflow:hidden}.preview-shell .preview{height:100%;aspect-ratio:auto}.preview-state{position:absolute;left:9px;bottom:9px;padding:5px 8px;border-radius:7px;background:#080a10dd;color:#fff;font-size:11px;z-index:1}.preview-shell.ready .preview-state,.modal-preview.ready .preview-state{display:none}.preview-shell.failed .preview-state{background:#8b3030}.modal-preview{position:relative}.modal-preview img{width:100%;height:calc(100vh - 190px);object-fit:contain;background:#05060a}.modal-preview .preview-state{bottom:14px;left:14px;font-size:13px}.meta{padding:13px 14px 15px}.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
     .stats{display:flex;gap:12px;color:var(--muted);font-size:12px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tag{font-size:11px;padding:3px 8px;border-radius:20px;background:#24283a;color:#c4c8dc}
     .actions{display:flex;gap:8px;margin-top:13px}.actions a,.actions button{font-size:12px;padding:8px 10px;border-radius:9px;text-decoration:none}.actions a{color:#ddd;background:#252a3b}.actions button{padding:8px 10px}
     .empty{padding:45px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px;grid-column:1/-1}
@@ -59,7 +59,21 @@ function media(url,large=false){
     return large?'<div class="video-wrap"><video class="preview" src="'+safe+'" autoplay controls loop playsinline></video></div>':'<video class="preview" src="'+safe+'" muted autoplay loop playsinline></video>';
   }
   const cls=large?'modal-preview':'preview-shell';
-  return '<div class="'+cls+'"><div class="preview-state">Forbereder forhåndsvisning…</div><img class="preview" src="'+safe+'" loading="lazy" alt="Wallpaper preview" onload="this.parentElement.classList.add(\'ready\')" onerror="this.parentElement.classList.add(\'failed\');this.previousElementSibling.textContent=\'Kunne ikke laste forhåndsvisningen\'"></div>';
+  return '<div class="'+cls+'"><div class="preview-state">Kobler til Steam-forhåndsvisning…</div><img class="preview" src="'+safe+'" loading="'+(large?'eager':'lazy')+'" alt="Wallpaper preview"></div>';
+}
+function watchPreview(container){
+ const wrap=container.querySelector('.modal-preview,.preview-shell');
+ if(!wrap)return;
+ const img=wrap.querySelector('img'),label=wrap.querySelector('.preview-state');
+ if(!img||!label)return;
+ let settled=false;
+ const ready=()=>{if(settled)return;settled=true;wrap.classList.add('ready');label.textContent='Forhåndsvisning klar';};
+ const failed=()=>{if(settled)return;settled=true;wrap.classList.add('failed');label.textContent='Steam-bildet kunne ikke lastes';};
+ img.addEventListener('load',ready,{once:true});
+ img.addEventListener('error',failed,{once:true});
+ if(img.complete){if(img.naturalWidth>0)ready();else if(img.currentSrc)failed();}
+ setTimeout(()=>{if(!settled)label.textContent='Venter på svar fra Steam…';},5000);
+ setTimeout(()=>{if(!settled)label.textContent='Steam bruker lang tid – prøver fortsatt å laste…';},15000);
 }
 function card(w){
   const tags=(w.tags||[]).slice(0,3).map(t=>'<span class="tag">'+esc(t)+'</span>').join('');
@@ -108,6 +122,7 @@ function openModal(w){
    document.querySelector('#modalDescription').textContent='Originalvideo funnet. Status og buffer vises under videoen.';
  }else{
    host.innerHTML=media(w.preview,true);
+   watchPreview(host);
    document.querySelector('#modalDescription').textContent=w.file_url?'Originalfilen er ikke et vanlig nettleser-videoformat. Laster Steam-forhåndsvisningen.':'Steam har ikke gitt oss en original videofil. Laster GIF-/bilde-forhåndsvisningen fra Steam.';
  }
  document.querySelector('#modalTitle').textContent=w.title+(playable?' · Original video':' · Forhåndsvisning');
