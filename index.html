@@ -52,9 +52,10 @@
 const grid=document.querySelector('#grid'),statusEl=document.querySelector('#status'),more=document.querySelector('#more');
 let page=1,loading=false,searchTimer;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function previewSrc(url){return 'https://wallpaper-explorer.onrender.com/api/preview?url='+encodeURIComponent(url);}
 function media(url,large=false){
   if(!url)return large?'<div class="empty">Ingen forhåndsvisning tilgjengelig.</div>':'<div class="preview"></div>';
-  const safe=esc(url);
+  const safe=esc(previewSrc(url));
   if(/\.(mp4|webm|ogg)(\?|$)/i.test(url)){
     return large?'<div class="video-wrap"><video class="preview" src="'+safe+'" autoplay controls loop playsinline></video></div>':'<video class="preview" src="'+safe+'" muted autoplay loop playsinline></video>';
   }
