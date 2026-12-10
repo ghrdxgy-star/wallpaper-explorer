@@ -7,6 +7,15 @@ import requests
 from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
+
+
+@app.after_request
+def add_cors_headers(response):
+    # Allow the GitHub Pages frontend to call this Render API.
+    response.headers["Access-Control-Allow-Origin"] = "https://ghrdxgy-star.github.io"
+    response.headers["Access-Control-Allow-Methods"] = "GET, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    return response
 APP_ID = "431960"  # Wallpaper Engine Workshop
 BASE = "https://steamcommunity.com/workshop/browse/"
 DETAILS = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/"
