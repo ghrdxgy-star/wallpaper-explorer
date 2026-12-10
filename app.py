@@ -144,11 +144,12 @@ def filter_workshop_items(items):
     for item in items:
         tags = set(item.get("tags") or [])
 
-        # Use the actual Steam tags for age filtering.
-        # Mature items are always excluded; unmarked items are treated as General.
-        if "Mature" in tags:
+        # Steam provides content-warning flags rather than reliable age-rating tags.
+        # Keep sex-flagged items hidden; classify violence-only warnings as PG-13.
+        flags = item.get("age_flags") or {}
+        if flags.get("sex"):
             continue
-        rating = next((tag for tag in tags if tag in all_age), "General")
+        rating = "Questionable" if flags.get("violence") else "General"
         if selected_age and rating not in selected_age:
             continue
 
@@ -195,8 +196,8 @@ def wallpapers():
     try:
         # Steam ANDs repeated requiredtags[] values. Query the cross-product
         # of selected options so choices within one group behave as OR.
+        # Age is filtered locally from Steam's content-warning flags, not Workshop tags.
         all_groups = {
-            "age": {"General", "Questionable"},
             "type": {"Scene", "Video", "Web", "Application"},
             "genre": {"Abstract", "Animal", "Anime", "Cartoon", "CGI", "Cyberpunk",
                       "Fantasy", "Game", "Girls", "Guys", "Landscape", "Medieval",
