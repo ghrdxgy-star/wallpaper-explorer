@@ -121,14 +121,18 @@ def process_message(item, account_id, group_id, self_uid):
             "image_url": image_url,
         },
     )
-    if sent.get("status") not in (None, "sent") and sent.get("status_code", 0) != 0:
+    if sent.get("status") not in (None, "sent") and sent.get("status_code") != 0:
         raise RuntimeError("TikUltra did not confirm image delivery")
 
-    # Mark the conversation read only after the image has been sent.
+    # Acknowledge this exact message after successful image delivery.
     tikultra(
         "POST",
-        "/v1/account/dm/conversation/read",
-        body={"account_id": account_id, "conversation_id": conversation_id},
+        "/v1/account/dm/ack",
+        body={
+            "account_id": account_id,
+            "messages": json.dumps([{"server_message_id": message_id}]),
+            "scene": "pull",
+        },
     )
     print(f"Image sent for message_id={message_id}", flush=True)
     return True
@@ -159,6 +163,12 @@ def main():
         if process_message(item, account_id, group_id, self_uid):
             processed += 1
 
+    if processed:
+        tikultra(
+            "POST",
+            "/v1/account/dm/conversation/read",
+            body={"account_id": account_id, "conversation_id": group_id},
+        )
     print(json.dumps({"checked": len(items), "generated": processed}), flush=True)
 
 
