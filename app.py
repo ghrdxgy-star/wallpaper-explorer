@@ -1,20 +1,23 @@
 import base64
 import os
 import re
+import uuid
+from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_file, abort
 from openai import OpenAI
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
+
+MEDIA_DIR = Path(os.environ.get("MEDIA_DIR", "/tmp/tiktok-bot-media"))
+MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def authorized():
     expected = os.environ.get("BOT_API_SECRET")
-    if not expected:
-        return False
     supplied = request.headers.get("X-Bot-Secret", "")
-    return bool(supplied) and supplied == expected
+    return bool(expected and supplied and supplied == expected)
 
 
 @app.after_request
@@ -29,7 +32,7 @@ def home():
     return jsonify({
         "service": "TikTok Image Bot API",
         "status": "online",
-        "endpoints": ["/health", "/api/generate"],
+        "endpoints": ["/health", "/api/generate", "/api/publish-image"],
     })
 
 
@@ -73,7 +76,6 @@ def generate_image():
             app.logger.error("Image API returned no image data")
             return jsonify({"error": "Image provider returned no image"}), 502
 
-        # Validate that the provider returned decodable base64 before forwarding.
         image_bytes = base64.b64decode(image_b64, validate=True)
         return jsonify({
             "mime_type": "image/png",
@@ -82,11 +84,54 @@ def generate_image():
         })
     except Exception as exc:
         app.logger.exception("Image generation failed")
-        # Do not expose provider response bodies, credentials, or internal details.
         return jsonify({
             "error": "Image generation failed",
             "detail": str(exc)[:300],
         }), 502
+
+
+@app.post("/api/publish-image")
+def publish_image():
+    """Store a generated PNG briefly so TikUltra can fetch it using image_url."""
+    if not authorized():
+        return jsonify({"error": "Unauthorized"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    image_b64 = payload.get("image_base64")
+    if not isinstance(image_b64, str) or not image_b64:
+        return jsonify({"error": "image_base64 must be a non-empty string"}), 400
+
+    try:
+        image_bytes = base64.b64decode(image_b64, validate=True)
+    except Exception:
+        return jsonify({"error": "invalid base64 image"}), 400
+
+    if len(image_bytes) > 10 * 1024 * 1024:
+        return jsonify({"error": "image exceeds 10 MB"}), 413
+    if not image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return jsonify({"error": "only PNG images are accepted"}), 400
+
+    image_id = uuid.uuid4().hex
+    path = MEDIA_DIR / f"{image_id}.png"
+    path.write_bytes(image_bytes)
+
+    base_url = os.environ.get("PUBLIC_BASE_URL", "https://wallpaper-explorer.onrender.com").rstrip("/")
+    return jsonify({
+        "image_url": f"{base_url}/media/{image_id}.png",
+        "expires_after_minutes": 60,
+    })
+
+
+@app.get("/media/<image_id>.png")
+def get_media(image_id):
+    if not re.fullmatch(r"[0-9a-f]{32}", image_id):
+        abort(404)
+    path = MEDIA_DIR / f"{image_id}.png"
+    if not path.is_file():
+        abort(404)
+    response = send_file(path, mimetype="image/png", conditional=True, max_age=3600)
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return response
 
 
 if __name__ == "__main__":
