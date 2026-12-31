@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.30/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.30",
+  "version": "1.0.0",
+  "id": "REPLACE_WITH_TEAMS_APP_ID",
+  "developer": {
+    "name": "Flow Image Bot",
+    "websiteUrl": "https://wallpaper-explorer.onrender.com",
+    "privacyUrl": "https://www.microsoft.com/privacy",
+    "termsOfUseUrl": "https://www.microsoft.com/servicesagreement"
+  },
+  "name": {
+    "short": "Flow",
+    "full": "Flow Image Generator"
+  },
+  "description": {
+    "short": "Generate images by mentioning @Flow.",
+    "full": "Mention @Flow followed by a prompt in a Teams group chat to generate and receive an image."
+  },
+  "icons": {
+    "outline": "outline.png",
+    "color": "color.png"
+  },
+  "accentColor": "#6264A7",
+  "bots": [
+    {
+      "botId": "REPLACE_WITH_TEAMS_APP_ID",
+      "scopes": ["groupchat"],
+      "isNotificationOnly": false,
+      "supportsFiles": false,
+      "supportsCalling": false,
+      "supportsVideo": false
+    }
+  ],
+  "validDomains": []
+}
